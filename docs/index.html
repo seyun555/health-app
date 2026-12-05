@@ -801,6 +801,12 @@ $("#ex-make").onclick = () => {
   const ta = $("#ex-out"); ta.value = JSON.stringify(data); ta.hidden = false; $("#ex-copy").hidden = false;
   $("#ex-st").textContent = `${Object.keys(state.days).length}일치 기록, 제품 ${state.products.length}개를 담았어요. 복사해서 새 앱의 '기록 가져오기'에 붙여넣으세요.`;
 };
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); toast("복사했어요"); return; } catch {}
+  const ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+  document.body.append(ta); ta.select(); ta.setSelectionRange(0, text.length);
+  const ok = document.execCommand("copy"); ta.remove(); toast(ok ? "복사했어요" : "복사하지 못했어요");
+}
 $("#ex-copy").onclick = async () => {
   const ta = $("#ex-out");
   try { await navigator.clipboard.writeText(ta.value); toast("복사했어요"); } catch { ta.focus(); ta.select(); toast("선택된 글자를 직접 복사해 주세요"); }
@@ -1103,7 +1109,9 @@ ${statusLine()}
 ${workoutHistory(42)}
 JSON만 답해 (모든 문장 반말): {"title":"하체+유산소 30분","kcal":220,"steps":[{"name":"바벨 스쿼트","detail":"42.5kg × 10회 × 3세트, 휴식 90초. 지난번 다 채웠으니까 2.5kg 올려. 무릎이 안쪽으로 모이지 않게 버텨.","prev":"40kg × 10회 × 3세트 (11/18)"}],"coach":"지난 기록 대비 오늘 뭘 올렸는지, 최근 운동 흐름 평가, 끝까지 하게 만드는 단호한 한마디 3~5문장 (반말)"}`, $("#rec-ex"), out);
   if (!res) return;
-  out.innerHTML = `<div style="display:grid;gap:8px">${coachBox(res.coach)}<div class="opt"><h3><span>${esc(res.title || "오늘의 루틴")}</span><span class="num">약 ${r0(res.kcal)} kcal</span></h3>${steps(res.steps)}</div></div>`;
+  out.innerHTML = `<div style="display:grid;gap:8px">${coachBox(res.coach)}<div class="opt"><h3><span>${esc(res.title || "오늘의 루틴")}</span><span class="num">약 ${r0(res.kcal)} kcal</span></h3>${steps(res.steps)}<div class="actions" style="margin-top:6px"><button class="btn ghost" id="rec-ex-copy">루틴 복사</button></div></div></div>`;
+  const routineText = [`${res.title || "오늘의 루틴"} (약 ${r0(res.kcal)} kcal)`, ...(Array.isArray(res.steps) ? res.steps : []).map((x, i) => `${i + 1}. ${x.name || ""} - ${x.detail || ""}`)].join("\n");
+  $("#rec-ex-copy").onclick = () => copyText(routineText);
 };
 $("#rec-week").onclick = async () => {
   const out = $("#rec-week-out"); const p = state.profile || DEFAULT_PROFILE;
