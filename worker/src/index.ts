@@ -110,6 +110,15 @@ async function passwordOk(req: Request, env: Env): Promise<boolean> {
   return crypto.subtle.timingSafeEqual(a, b);
 }
 
+// 비밀번호를 여러 번 틀린 곳은 잠시 막는다 (15분에 10번까지).
+const MAX_FAILS = 10;
+const FAIL_WINDOW_SEC = 15 * 60;
+async function failKey(req: Request): Promise<string> {
+  const ip = req.headers.get("CF-Connecting-IP") ?? "unknown";
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip)));
+  return "fail:" + [...h.slice(0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 async function listDocs(env: Env): Promise<{ id: string; data: unknown }[]> {
   const keys: string[] = [];
   let cursor: string | undefined;
@@ -200,7 +209,13 @@ export default {
 
     const url = new URL(req.url);
     if (url.pathname === "/" || url.pathname === "/api/health") return json({ ok: true }, 200, cors);
-    if (!(await passwordOk(req, env))) return json({ error: "unauthorized", message: "앱 비밀번호가 맞지 않아요." }, 401, cors);
+    const fk = await failKey(req);
+    const fails = Number((await env.DATA.get(fk)) ?? 0);
+    if (fails >= MAX_FAILS) return json({ error: "locked", message: "비밀번호를 너무 많이 틀렸어요. 15분 뒤에 다시 해 주세요." }, 429, cors);
+    if (!(await passwordOk(req, env))) {
+      await env.DATA.put(fk, String(fails + 1), { expirationTtl: FAIL_WINDOW_SEC });
+      return json({ error: "unauthorized", message: "앱 비밀번호가 맞지 않아요." }, 401, cors);
+    }
 
     if (url.pathname === "/api/data" && req.method === "GET") return json({ docs: await listDocs(env) }, 200, cors);
 
