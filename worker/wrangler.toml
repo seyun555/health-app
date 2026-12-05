@@ -9,6 +9,6 @@ id = "8ddea901b4184580ae8f2d2157cd5fcd"
 
 [vars]
 # 깃허브 페이지 주소 (예: https://myname.github.io). 비워두면 어디서든 접속 가능.
-ALLOWED_ORIGIN = ""
+ALLOWED_ORIGIN = "https://seyun555.github.io"
 # 사용할 Claude 모델. 비용을 줄이려면 "claude-sonnet-5-5"로 바꾸세요.
 MODEL = "claude-opus-5-5"
