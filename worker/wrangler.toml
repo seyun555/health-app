@@ -1,0 +1,14 @@
+name = "health-coach"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+# 기록 저장소. `npx wrangler kv namespace create DATA`로 만든 id를 넣으세요.
+[[kv_namespaces]]
+binding = "DATA"
+id = "REPLACE_WITH_KV_ID"
+
+[vars]
+# 깃허브 페이지 주소 (예: https://myname.github.io). 비워두면 어디서든 접속 가능.
+ALLOWED_ORIGIN = ""
+# 사용할 Claude 모델. 비용을 줄이려면 "claude-sonnet-5-5"로 바꾸세요.
+MODEL = "claude-opus-5-5"

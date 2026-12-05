@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>건강관리부</title>
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="건강관리부">
+<meta name="theme-color" content="#f6f8fb">
+<style>
+/* Layout: one narrow app column; sticky header with tabs; today = ring + macro bars, then log cards */
+:root {
+  --bg: #f6f8fb; --surface: #ffffff; --line: #e3e8f0; --fg: #172033; --muted: #66718a;
+  --accent: #2463eb; --accent-soft: #e8effd; --on-accent: #ffffff;
+  --carb: #d08a10; --protein: #7a55d6; --fat: #d2457a; --warn: #c2410c;
+  --font-body: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-num: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --r: 14px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f141d; --surface: #171e2a; --line: #273143; --fg: #e7ecf5; --muted: #95a1b8;
+  --accent: #6b9bff; --accent-soft: #1c2a47; --on-accent: #0b1220;
+  --carb: #e5a63a; --protein: #a98bf0; --fat: #ec7aa3; --warn: #f08a5a; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0f141d; --surface: #171e2a; --line: #273143; --fg: #e7ecf5; --muted: #95a1b8;
+  --accent: #6b9bff; --accent-soft: #1c2a47; --on-accent: #0b1220;
+  --carb: #e5a63a; --protein: #a98bf0; --fat: #ec7aa3; --warn: #f08a5a; color-scheme: dark }
+.supps { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px }
+.supp { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); cursor: pointer; font-weight: 500; min-width: 0 }
+.supp input { width: 20px; height: 20px; padding: 0; accent-color: var(--accent); flex: none; margin: 0 }
+.supp:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); color: var(--accent) }
+* { box-sizing: border-box }
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px) }
+body { margin: 0 }
+img { max-width: 100% }
+[hidden] { display: none !important }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.55 }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg) }
+.wrap { max-width: 620px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 48px }
+header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 14px 8px; display: grid; gap: 10px }
+.brand { display: flex; align-items: baseline; justify-content: space-between; gap: 12px }
+.brand h1 { font-size: 20px; margin: 0; letter-spacing: -0.02em }
+.brand .date { color: var(--muted); font-size: 13px; font-family: var(--font-num) }
+nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 4px }
+nav button { border: 0; background: none; color: var(--muted); font: inherit; font-weight: 600; font-size: 14px; padding: 7px 0; border-radius: 999px; cursor: pointer }
+nav button[aria-selected="true"] { background: var(--accent); color: var(--on-accent) }
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+section.view { display: grid; gap: 14px; padding-top: 8px }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: grid; gap: 12px; min-width: 0 }
+.card h2 { font-size: 15px; margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 8px }
+.card h2 small { color: var(--muted); font-weight: 500; font-size: 12px }
+.num, .mc, .kcal, .ring .big, .balance b, .stat b, td.n { font-family: var(--font-num); font-variant-numeric: tabular-nums }
+.muted { color: var(--muted) }
+.label { font-size: 11px; letter-spacing: 0.06em; color: var(--muted); font-weight: 600 }
+
+/* summary */
+.summary { display: grid; grid-template-columns: 150px 1fr; gap: 18px; align-items: center }
+.ring { position: relative; width: 150px; height: 150px }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg) }
+.ring .center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center }
+.ring .big { font-family: var(--font-num); font-size: 28px; font-weight: 600; line-height: 1.1 }
+.ring .sub { font-size: 12px; color: var(--muted) }
+.balance { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; font-size: 12px; color: var(--muted) }
+.balance b { display: block; font-family: var(--font-num); font-size: 16px; color: var(--fg); font-weight: 600 }
+.macros { display: grid; gap: 9px }
+.macro { display: grid; gap: 4px }
+.macro .row { display: flex; justify-content: space-between; font-size: 13px }
+.bar { height: 7px; background: var(--line); border-radius: 99px; overflow: hidden }
+.bar i { display: block; height: 100%; border-radius: 99px; width: 0; transition: width .4s }
+@media (max-width: 460px) { .summary { grid-template-columns: 1fr; justify-items: center } .macros { width: 100% } }
+
+/* inputs */
+textarea, input, select { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; width: 100%; min-width: 0 }
+textarea { resize: vertical; min-height: 64px }
+.chips { display: flex; flex-wrap: wrap; gap: 6px }
+.chip { border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 99px; cursor: pointer }
+.chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600 }
+.btn { border: 0; background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 600; padding: 10px 16px; border-radius: 10px; cursor: pointer }
+.btn.ghost { background: transparent; color: var(--fg); border: 1px solid var(--line) }
+.btn:disabled { opacity: .5; cursor: default }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end }
+.inline { display: flex; gap: 8px; align-items: center }
+.inline input { flex: 1 }
+.timerow { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted) }
+.timerow input { width: auto; flex: none; padding: 7px 10px; font-variant-numeric: tabular-nums }
+.timerow .now { border: 0; background: none; color: var(--accent); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; padding: 0 }
+.tm { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 500; margin-right: 6px }
+.fastline { font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 12px }
+.fastline b { color: var(--fg); font-weight: 600; font-variant-numeric: tabular-nums }
+
+/* entries */
+.entries { display: grid; gap: 8px }
+.entry { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 10px 12px; border-radius: 10px; background: var(--bg) }
+.entry .what { min-width: 0; overflow-wrap: anywhere }
+.entry .tag { font-size: 11px; font-weight: 700; color: var(--accent); margin-right: 6px }
+.entry .kcal { font-family: var(--font-num); font-weight: 600; text-align: right }
+.entry .meta { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted) }
+.entry .del { border: 0; background: none; color: var(--muted); cursor: pointer; font: inherit; font-size: 12px; padding: 0 }
+.entry .del:hover { color: var(--warn) }
+.empty { color: var(--muted); font-size: 13px; padding: 6px 2px }
+.mc { font-family: var(--font-num) }
+.mc .c { color: var(--carb) } .mc .p { color: var(--protein) } .mc .f { color: var(--fat) }
+
+/* analysis preview */
+.preview { border: 1px dashed var(--accent); border-radius: 10px; padding: 12px; display: grid; gap: 8px; background: var(--accent-soft) }
+.preview table { width: 100%; border-collapse: collapse; font-size: 13px }
+.preview th { text-align: left; font-weight: 600; color: var(--muted); font-size: 11px; padding: 2px 4px }
+.preview td { padding: 4px; border-top: 1px solid var(--line); vertical-align: top }
+.preview td.n { text-align: right; font-family: var(--font-num); white-space: nowrap }
+.tablewrap { overflow-x: auto }
+.status { font-size: 13px; color: var(--muted) }
+.status.err { color: var(--warn) }
+
+/* recommendations */
+.opt { border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 4px; background: var(--bg) }
+.opt h3 { margin: 0; font-size: 15px; display: flex; justify-content: space-between; gap: 8px }
+.opt p { margin: 0; font-size: 13.5px }
+ol.routine { margin: 0; padding-left: 22px; display: grid; gap: 6px }
+ol.routine b { font-weight: 600 }
+ol.routine .prev { font-size: 12px; color: var(--accent); font-variant-numeric: tabular-nums }
+.tip { font-size: 13.5px; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft) }
+.coach { border-left: 3px solid var(--accent); padding: 4px 0 4px 12px; display: grid; gap: 2px }
+.coach p { margin: 0; font-size: 14.5px; line-height: 1.65 }
+.pill { font-size: 12px; font-weight: 700; border: 1.5px solid; border-radius: 99px; padding: 1px 10px; white-space: nowrap; align-self: center }
+
+/* progress */
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px }
+.stat { display: grid; gap: 2px; text-align: center }
+.stat b { font-family: var(--font-num); font-size: 18px }
+@media (max-width: 460px) { .stats { grid-template-columns: repeat(2, 1fr) } }
+.chart { width: 100%; height: auto; display: block }
+.chart text { fill: var(--muted); font-family: var(--font-num); font-size: 11px }
+.goalbar { height: 10px; background: var(--line); border-radius: 99px; overflow: hidden }
+.goalbar i { display: block; height: 100%; background: var(--accent); border-radius: 99px }
+
+/* settings */
+.form { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px }
+.form label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); min-width: 0 }
+.form .full { grid-column: 1 / -1 }
+@media (max-width: 420px) { .form { grid-template-columns: 1fr } }
+.badge { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 0 6px; border-radius: 99px; border: 1px solid; margin-left: 4px; vertical-align: 1px; white-space: nowrap }
+.badge.mine { color: var(--accent); border-color: var(--accent) } .badge.label { color: var(--muted); border-color: var(--line) } .badge.guess { color: var(--warn); border-color: var(--warn) }
+.linkbtn { border: 0; background: none; color: var(--accent); font: inherit; font-size: 11.5px; font-weight: 600; padding: 0; cursor: pointer; margin-left: 4px }
+.sr { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden }
+.photo-btn { display: flex; justify-content: center; align-items: center; gap: 6px; padding: 10px; border: 1px dashed var(--accent); border-radius: 10px; color: var(--accent); font-weight: 600; cursor: pointer; position: relative }
+.photo-btn:focus-within { outline: 2px solid var(--accent); outline-offset: 2px }
+.photo-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
+.grid5 { display: grid; grid-template-columns: 2fr repeat(4, 1fr); gap: 6px }
+.grid5 label { display: grid; gap: 2px; font-size: 11px; color: var(--muted); min-width: 0 }
+@media (max-width: 460px) { .grid5 { grid-template-columns: repeat(2, 1fr) } .grid5 label:first-child { grid-column: 1 / -1 } }
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 9px 16px; border-radius: 99px; font-size: 13px; z-index: 20 }
+.banner { font-size: 13px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--muted) }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="brand"><h1>건강관리부</h1><span class="date" id="today-label"></span></div>
+    <nav role="tablist">
+      <button role="tab" data-view="today" aria-selected="true">오늘</button>
+      <button role="tab" data-view="coach" aria-selected="false">추천</button>
+      <button role="tab" data-view="progress" aria-selected="false">진행</button>
+      <button role="tab" data-view="settings" aria-selected="false">내 정보</button>
+    </nav>
+  </header>
+
+  <div id="storage-banner" class="banner" hidden></div>
+
+  <!-- TODAY -->
+  <section class="view" id="view-today">
+    <div class="card">
+      <div class="summary">
+        <div class="ring">
+          <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="11"/><circle id="ring-arc" cx="60" cy="60" r="52" fill="none" stroke="var(--accent)" stroke-width="11" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7" style="transition: stroke-dashoffset .5s"/></svg>
+          <div class="center"><span class="big" id="remain">0</span><span class="sub" id="remain-label">남은 kcal</span></div>
+        </div>
+        <div class="macros" id="macros"></div>
+      </div>
+      <div class="balance">
+        <div><b id="b-target">0</b>목표</div>
+        <div><b id="b-eaten">0</b>섭취</div>
+        <div><b id="b-burned">0</b>운동 소모</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>오늘 피드백 <small>하루 마무리할 때 눌러보세요</small></h2>
+      <div class="actions"><button class="btn" id="rec-today">오늘 피드백 받기</button></div>
+      <div id="rec-today-out"></div>
+    </div>
+
+    <div class="card">
+      <h2>영양제 루틴 <small id="supp-count"></small></h2>
+      <div class="supps" id="supps"></div>
+    </div>
+
+    <div class="card">
+      <h2>식사 기록 <small>먹은 걸 글로 적으면 AI가 분석해요</small></h2>
+      <div class="chips" id="meal-chips"></div>
+      <div class="timerow"><label for="meal-time">먹은 시간 <span style="font-size:11.5px">(비우면 지금)</span></label><input id="meal-time" type="time"><button class="now" type="button" data-now="meal-time">지금</button></div>
+      <textarea id="meal-text" placeholder="예: 제육볶음 정식 한 그릇이랑 콜라 한 캔"></textarea>
+      <div class="actions"><button class="btn ghost" data-reg="">제품 등록</button><button class="btn" id="meal-analyze">AI 분석</button></div>
+      <div id="meal-preview" hidden></div>
+      <div class="fastline" id="fast-line" hidden></div>
+      <div class="entries" id="meal-list"></div>
+    </div>
+
+    <div class="card">
+      <h2>운동 기록 <small>무게·횟수·세트까지 적으면 다음 루틴에 반영돼요</small></h2>
+      <textarea id="ex-text" placeholder="예: 스쿼트 40kg 10회 3세트, 랫풀다운 30kg 12회 3세트, 러닝머신 6.5km/h 20분"></textarea>
+      <div class="timerow"><label for="ex-time">운동 시작 시간 <span style="font-size:11.5px">(비우면 지금)</span></label><input id="ex-time" type="time"><button class="now" type="button" data-now="ex-time">지금</button></div>
+      <div class="actions"><button class="btn" id="ex-analyze">AI 분석</button></div>
+      <div id="ex-preview" hidden></div>
+      <div class="entries" id="ex-list"></div>
+    </div>
+
+    <div class="card">
+      <h2>오늘 몸무게 <small id="weight-hint"></small></h2>
+      <div class="inline"><input id="w-input" type="number" step="0.1" inputmode="decimal" placeholder="kg"><button class="btn" id="w-save">저장</button></div>
+    </div>
+  </section>
+
+  <!-- COACH -->
+  <section class="view" id="view-coach" hidden>
+    <div class="card">
+      <h2>다음 식단 추천 <small id="next-meal-hint"></small></h2>
+      <p class="muted" style="margin:0;font-size:13.5px">오늘 남은 칼로리와 탄단지, 최근 먹은 음식을 보고 다음 끼니를 골라줘요.</p>
+      <input id="meal-pref" placeholder="선택: 원하는 조건 (예: 편의점에서, 매운 거, 15분 안에)">
+      <div class="actions"><button class="btn" id="rec-meal">식단 추천 받기</button></div>
+      <div id="rec-meal-out"></div>
+    </div>
+    <div class="card">
+      <h2>운동 루틴 추천</h2>
+      <div class="chips" id="place-chips"></div>
+      <div class="chips" id="time-chips"></div>
+      <div class="actions"><button class="btn" id="rec-ex">루틴 추천 받기</button></div>
+      <div id="rec-ex-out"></div>
+    </div>
+    <div class="card">
+      <h2>이번 주 코칭</h2>
+      <p class="muted" style="margin:0;font-size:13.5px">최근 7일 기록을 보고 목표 달성에 맞게 잘하고 있는지, 무엇을 바꾸면 좋을지 알려줘요.</p>
+      <div class="actions"><button class="btn" id="rec-week">주간 피드백 받기</button></div>
+      <div id="rec-week-out"></div>
+    </div>
+  </section>
+
+  <!-- PROGRESS -->
+  <section class="view" id="view-progress" hidden>
+    <div class="card">
+      <h2>목표까지 <small id="eta"></small></h2>
+      <div class="stats">
+        <div class="stat"><span class="label">시작</span><b id="s-start">-</b></div>
+        <div class="stat"><span class="label">현재</span><b id="s-now">-</b></div>
+        <div class="stat"><span class="label">목표</span><b id="s-goal">-</b></div>
+        <div class="stat"><span class="label">남음</span><b id="s-left">-</b></div>
+      </div>
+      <div class="goalbar"><i id="goal-fill" style="width:0"></i></div>
+    </div>
+    <div class="card">
+      <h2>몸무게 추이 <small>kg</small></h2>
+      <div id="w-chart"></div>
+    </div>
+    <div class="card">
+      <h2>최근 14일 칼로리 <small>막대: 섭취 − 운동 · 선: 목표</small></h2>
+      <div id="k-chart"></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="view" id="view-settings" hidden>
+    <div class="card">
+      <h2>내 정보와 목표</h2>
+      <form class="form" id="profile-form">
+        <label>성별<select id="p-sex"><option value="f">여성</option><option value="m">남성</option></select></label>
+        <label>나이<input id="p-age" type="number" min="10" max="100"></label>
+        <label>키 (cm)<input id="p-height" type="number" step="0.1"></label>
+        <label>시작 몸무게 (kg)<input id="p-weight" type="number" step="0.1"></label>
+        <label>목표 몸무게 (kg)<input id="p-goal" type="number" step="0.1"></label>
+        <label>주당 감량 속도<select id="p-pace"><option value="0.25">천천히 · 주 0.25kg</option><option value="0.5">보통 · 주 0.5kg</option><option value="0.75">빠르게 · 주 0.75kg</option></select></label>
+        <label class="full">평소 활동량<select id="p-act"><option value="1.2">거의 앉아서 생활</option><option value="1.375">가벼운 활동 (주 1~3회 운동)</option><option value="1.55">보통 (주 3~5회 운동)</option><option value="1.725">많음 (거의 매일 운동)</option></select></label>
+        <label class="full">다이어트 시작일<input id="p-start" type="date"></label>
+        <label class="full">음식 취향·제한 (추천에 반영)<input id="p-notes" placeholder="예: 유당불내증, 회사 구내식당 이용, 저녁은 늦게 먹는 편"></label>
+        <div class="full actions"><button class="btn" type="submit">저장</button></div>
+      </form>
+    </div>
+    <div class="card" id="server-card">
+      <h2>서버 연결 <small id="srv-state"></small></h2>
+      <label class="muted" style="display:grid;gap:4px;font-size:13px">서버 주소<input id="srv-url" placeholder="https://health-coach.이름.workers.dev" inputmode="url" autocomplete="off"></label>
+      <label class="muted" style="display:grid;gap:4px;font-size:13px">앱 비밀번호<input id="srv-pass" type="password" autocomplete="current-password"></label>
+      <div class="status" id="srv-st"></div>
+      <div class="actions"><button class="btn ghost" id="srv-off">연결 끊기</button><button class="btn" id="srv-save">연결</button></div>
+    </div>
+
+    <div class="card" id="supp-card">
+      <h2>내 영양제·약 <small>오늘 탭 체크리스트에 나와요</small></h2>
+      <div class="inline"><input id="sp-name" placeholder="예: 오메가3"><button class="btn" id="sp-add">추가</button></div>
+      <div class="entries" id="sp-list"></div>
+    </div>
+
+    <div class="card" id="import-card">
+      <h2>기록 가져오기 <small>예전 앱에서 내보낸 코드를 붙여넣어요</small></h2>
+      <textarea id="im-text" placeholder="예전 앱 '내 정보 → 기록 내보내기'에서 복사한 코드" style="min-height:90px;font-size:12px"></textarea>
+      <div class="status" id="im-st"></div>
+      <div class="actions"><button class="btn" id="im-run">가져오기</button></div>
+    </div>
+
+    <div class="card" id="export-card">
+      <h2>기록 백업 <small>전체 기록을 코드로 복사해 둘 수 있어요</small></h2>
+      <div class="actions"><button class="btn ghost" id="ex-make">내보내기 코드 만들기</button><button class="btn" id="ex-copy" hidden>복사</button></div>
+      <textarea id="ex-out" readonly hidden style="min-height:120px;font-size:12px"></textarea>
+      <div class="status" id="ex-st"></div>
+    </div>
+
+    <div class="card" id="products-card">
+      <h2>내 제품 <small>성분표를 등록하면 식사 분석에 그대로 써요</small></h2>
+      <input id="pr-name" placeholder="제품명 (예: 테이크핏 프로)">
+      <div class="photo-row" id="pr-photo-wrap">
+        <label class="photo-btn">성분표 사진 찍기<input class="sr pr-img" id="pr-camera" type="file" accept="image/*" capture="environment"></label>
+        <label class="photo-btn">앨범에서 고르기<input class="sr pr-img" id="pr-photo" type="file" accept="image/*"></label>
+      </div>
+      <div class="status" id="pr-photo-note" hidden></div>
+      <div class="grid5">
+        <label>기준량<input id="pr-serving" placeholder="1병 350ml"></label>
+        <label>kcal<input id="pr-kcal" type="number" inputmode="decimal"></label>
+        <label>탄(g)<input id="pr-carb" type="number" inputmode="decimal"></label>
+        <label>단(g)<input id="pr-protein" type="number" inputmode="decimal"></label>
+        <label>지(g)<input id="pr-fat" type="number" inputmode="decimal"></label>
+      </div>
+      <div class="status" id="pr-status"></div>
+      <div class="actions"><button class="btn" id="pr-save">제품 등록</button></div>
+      <div class="entries" id="pr-list"></div>
+    </div>
+
+    <div class="card">
+      <h2>계산된 목표</h2>
+      <div id="calc"></div>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(() => {
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const r0 = (n) => Math.round(Number(n) || 0);
+const r1 = (n) => Math.round((Number(n) || 0) * 10) / 10;
+const pad = (n) => String(n).padStart(2, "0");
+const keyOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const todayKey = () => keyOf(new Date());
+const uid = () => Math.random().toString(36).slice(2, 10);
+
+const DEFAULT_PROFILE = { sex: "f", age: 30, height: 163, weight: 62, goal: 55, pace: 0.5, act: 1.375, notes: "", startDate: todayKey() };
+const supps = () => (state.profile?.suppList || []).map((x) => [x.id, x.name]);
+document.addEventListener("change", (e) => {
+  const id = e.target.dataset?.supp; if (!id) return;
+  const k = todayKey(); const d = day(k); d.supps = { ...(d.supps || {}), [id]: e.target.checked };
+  saveDay(k); renderToday();
+});
+const state = { products: [], profile: null, days: {}, mealType: "점심", place: "집", time: 30 };
+
+/* ---------- storage: db per person, localStorage fallback ---------- */
+const LS = "health-coach-v1";
+function lsLoad() { try { const v = JSON.parse(localStorage.getItem(LS) || "null"); if (v) { state.profile = v.profile; state.days = v.days || {}; state.products = v.products || []; } } catch {} }
+function lsSave() { try { localStorage.setItem(LS, JSON.stringify({ profile: state.profile, days: state.days, products: state.products })); } catch {} }
+const SRV = "health-coach-server";
+function serverCfg() { try { const v = JSON.parse(localStorage.getItem(SRV) || "null"); return v?.url && v?.pass ? v : null; } catch { return null; } }
+async function api(path, opts = {}) {
+  const c = serverCfg(); if (!c) throw { code: "no_server" };
+  let r;
+  try { r = await fetch(c.url.replace(/\/+$/, "") + path, { ...opts, headers: { Authorization: "Bearer " + c.pass, "Content-Type": "application/json" } }); }
+  catch { throw { code: "network", message: "서버에 연결하지 못했어요. 인터넷 연결이나 서버 주소를 확인해 주세요." }; }
+  let body = {}; try { body = await r.json(); } catch {}
+  if (!r.ok) throw { code: body.error || "http_" + r.status, message: body.message || "" };
+  return body;
+}
+async function saveDoc(id, data) {
+  lsSave();
+  if (!serverCfg()) return;
+  try { await api("/api/doc/" + encodeURIComponent(id), { method: "PUT", body: JSON.stringify(data) }); }
+  catch (e) { toast("서버에 저장하지 못했어요: " + (e?.message || e?.code || "")); }
+}
+const saveProfile = () => saveDoc("profile", state.profile);
+const saveDay = (k) => saveDoc("d" + k, { date: k, ...state.days[k] });
+const nowHM = () => { const d = new Date(); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+function timeOf(e) { if (e?.time) return e.time; if (e?.at) { const d = new Date(e.at); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; } return ""; }
+const toMin = (hm) => { const [h, m] = String(hm || "").split(":").map(Number); return Number.isFinite(h) ? h * 60 + (m || 0) : null; };
+const byTime = (a) => [...(a || [])].sort((x, y) => (toMin(timeOf(x)) ?? 9999) - (toMin(timeOf(y)) ?? 9999));
+const fmtH = (min) => { const h = Math.floor(min / 60), m = Math.round(min % 60); return h ? `${h}시간${m ? ` ${m}분` : ""}` : `${m}분`; };
+function prevKey(k) { const [y, m, d] = k.split("-").map(Number); return keyOf(new Date(y, m - 1, d - 1)); }
+function fastFacts(k) {
+  const d = state.days[k] || { meals: [], workouts: [] }; const meals = byTime(d.meals).filter((m) => toMin(timeOf(m)) !== null);
+  const pm = byTime(state.days[prevKey(k)]?.meals).filter((m) => toMin(timeOf(m)) !== null);
+  const prevLast = pm.length ? timeOf(pm[pm.length - 1]) : null;
+  const first = meals.length ? timeOf(meals[0]) : null, last = meals.length ? timeOf(meals[meals.length - 1]) : null;
+  const overnight = prevLast && first ? 1440 - toMin(prevLast) + toMin(first) : null;
+  const current = !first && prevLast && k === todayKey() ? 1440 - toMin(prevLast) + toMin(nowHM()) : null;
+  const fasted = (d.workouts || []).filter((w) => { const t = toMin(timeOf(w)); return t !== null && (first ? t < toMin(first) : k === todayKey()); });
+  const lastW = byTime(d.workouts).filter((w) => toMin(timeOf(w)) !== null).pop();
+  let postGap = null; if (lastW) { const end = toMin(timeOf(lastW)) + (lastW.minutes || 0); const nx = meals.find((m) => toMin(timeOf(m)) >= end); if (nx) postGap = toMin(timeOf(nx)) - end; }
+  return { prevLast, first, last, overnight, current, fasted, postGap };
+}
+function day(k = todayKey()) { return state.days[k] ||= { meals: [], workouts: [], weight: null }; }
+
+function applyDocs(docs) {
+  const days = {}; let profile = null; let products = [];
+  docs.forEach(({ id, data: v }) => { if (!v || typeof v !== "object") return; if (id === "profile") profile = v; else if (id === "products") products = Array.isArray(v.items) ? v.items : []; else if (v.date) days[v.date] = { meals: v.meals || [], workouts: v.workouts || [], weight: v.weight ?? null, supps: v.supps || {} }; });
+  return { profile, days, products };
+}
+let loading = false;
+async function loadRemote(first = false) {
+  if (!serverCfg() || loading) return; loading = true;
+  try {
+    const r = await api("/api/data");
+    const d = applyDocs(Array.isArray(r.docs) ? r.docs : []);
+    if (!d.profile && state.profile && first) {
+      // 서버가 비어 있고 이 기기에만 기록이 있으면 서버로 올린다.
+      await pushAll(); return;
+    }
+    state.profile = d.profile; state.days = d.days; state.products = d.products; lsSave(); renderAll();
+    if (first && !d.profile) switchView("settings");
+  } catch (e) { if (first) toast("서버에서 기록을 불러오지 못했어요: " + (e?.message || e?.code || "")); }
+  finally { loading = false; }
+}
+async function pushAll(onProgress) {
+  const jobs = [];
+  if (state.profile) jobs.push(["profile", state.profile]);
+  if (state.products.length) jobs.push(["products", { items: state.products }]);
+  Object.keys(state.days).sort().forEach((k) => jobs.push(["d" + k, { date: k, ...state.days[k] }]));
+  for (let i = 0; i < jobs.length; i++) { await api("/api/doc/" + encodeURIComponent(jobs[i][0]), { method: "PUT", body: JSON.stringify(jobs[i][1]) }); onProgress?.(i + 1, jobs.length); }
+}
+async function initStore() {
+  lsLoad(); renderAll();
+  if (!serverCfg()) { showBanner(); noProfileCheck(); return; }
+  await loadRemote(true);
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") loadRemote(); });
+function noProfileCheck() { if (!state.profile) switchView("settings"); }
+function showBanner() { const b = $("#storage-banner"); b.textContent = "아직 서버에 연결하지 않아서 기록이 이 기기에만 저장되고 AI 기능을 쓸 수 없어요. '내 정보 → 서버 연결'에서 연결해 주세요."; b.hidden = !!serverCfg() ? true : false; }
+
+/* ---------- calculations ---------- */
+function latestWeight() {
+  const ks = Object.keys(state.days).filter((k) => state.days[k].weight).sort();
+  return ks.length ? state.days[ks[ks.length - 1]].weight : state.profile?.weight;
+}
+function targets() {
+  const p = state.profile || DEFAULT_PROFILE; const w = latestWeight() || p.weight;
+  const bmr = 10 * w + 6.25 * p.height - 5 * p.age + (p.sex === "m" ? 5 : -161);
+  const tdee = bmr * p.act;
+  const losing = w > p.goal + 0.2;
+  const deficit = losing ? p.pace * 7700 / 7 : 0;
+  const floor = p.sex === "m" ? 1500 : 1200;
+  const kcal = Math.max(floor, tdee - deficit);
+  const protein = Math.round(Math.max(p.goal, 40) * 1.6);
+  const fat = Math.round(kcal * 0.25 / 9);
+  const carb = Math.max(50, Math.round((kcal - protein * 4 - fat * 9) / 4));
+  return { bmr: r0(bmr), tdee: r0(tdee), kcal: r0(kcal), protein, fat, carb, deficit: r0(tdee - kcal), losing, floored: kcal === floor && tdee - deficit < floor };
+}
+function totals(k = todayKey()) {
+  const d = state.days[k] || { meals: [], workouts: [] };
+  const t = { kcal: 0, carb: 0, protein: 0, fat: 0, burned: 0 };
+  d.meals.forEach((m) => { t.kcal += m.kcal; t.carb += m.carb; t.protein += m.protein; t.fat += m.fat; });
+  d.workouts.forEach((w) => { t.burned += w.kcal; });
+  return t;
+}
+
+/* ---------- render ---------- */
+function renderAll() { renderToday(); renderProgress(); renderSettings(); renderProducts(); renderServer(); renderSuppList(); }
+function renderToday() {
+  const now = new Date();
+  $("#today-label").textContent = `${now.getMonth() + 1}월 ${now.getDate()}일 ${"일월화수목금토"[now.getDay()]}요일`;
+  const tg = targets(); const t = totals();
+  const budget = tg.kcal + t.burned; const remain = budget - t.kcal;
+  $("#remain").textContent = r0(Math.abs(remain)).toLocaleString();
+  $("#remain-label").textContent = remain >= 0 ? "남은 kcal" : "초과 kcal";
+  $("#remain").style.color = remain >= 0 ? "" : "var(--warn)";
+  const frac = Math.min(1, budget ? t.kcal / budget : 0);
+  const arc = $("#ring-arc"); arc.style.strokeDashoffset = 326.7 * (1 - frac); arc.style.stroke = remain >= 0 ? "var(--accent)" : "var(--warn)";
+  $("#b-target").textContent = tg.kcal.toLocaleString(); $("#b-eaten").textContent = r0(t.kcal).toLocaleString(); $("#b-burned").textContent = r0(t.burned).toLocaleString();
+  $("#macros").innerHTML = [["탄수화물", "carb", t.carb, tg.carb], ["단백질", "protein", t.protein, tg.protein], ["지방", "fat", t.fat, tg.fat]].map(([n, k, v, g]) =>
+    `<div class="macro"><div class="row"><span>${n}</span><span class="num">${r0(v)} / ${g}g</span></div><div class="bar"><i style="width:${Math.min(100, g ? v / g * 100 : 0)}%;background:var(--${k})"></i></div></div>`).join("");
+
+  const d = state.days[todayKey()] || { meals: [], workouts: [] };
+  const taken = d.supps || {};
+  if (!supps().length) { $("#supps").innerHTML = `<div class="empty" style="grid-column:1/-1">'내 정보'에서 챙겨 먹는 영양제나 약을 추가하면 여기서 체크할 수 있어요.</div>`; $("#supp-count").textContent = ""; }
+  $("#supps").innerHTML = supps().map(([id, name]) => `<label class="supp"><input type="checkbox" id="supp-${id}" data-supp="${id}" ${taken[id] ? "checked" : ""}><span>${name}</span></label>`).join("");
+  const n = supps().filter(([id]) => taken[id]).length;
+  $("#supp-count").textContent = n === supps().length ? "오늘 모두 챙겼어요" : `${n} / ${supps().length}`;
+  const ft = fastFacts(todayKey()); const fl = $("#fast-line");
+  fl.hidden = !ft.overnight && !ft.current;
+  fl.innerHTML = [ft.overnight ? `밤사이 공복 <b>${fmtH(ft.overnight)}</b>` : "", ft.current ? `지금 공복 <b>${fmtH(ft.current)}</b>째` : "", ft.fasted.length ? `공복 운동 <b>${ft.fasted.length}회</b>` : ""].filter(Boolean).map((x) => `<span>${x}</span>`).join("");
+  $("#meal-list").innerHTML = d.meals.length ? byTime(d.meals).map((m) => `<div class="entry"><div class="what"><span class="tm">${esc(timeOf(m))}</span><span class="tag">${esc(m.type)}</span>${esc(m.text)}</div><div class="kcal">${r0(m.kcal)} kcal</div><div class="meta"><span class="mc">탄 <span class="c">${r0(m.carb)}</span> · 단 <span class="p">${r0(m.protein)}</span> · 지 <span class="f">${r0(m.fat)}</span>g</span><button class="del" data-del-meal="${m.id}">삭제</button></div></div>`).join("") : `<div class="empty">아직 기록한 식사가 없어요. 위에 먹은 음식을 적고 AI 분석을 눌러보세요.</div>`;
+  $("#ex-list").innerHTML = d.workouts.length ? byTime(d.workouts).map((w) => `<div class="entry"><div class="what"><span class="tm">${esc(timeOf(w))}</span>${esc(w.text)}${ft.fasted.includes(w) ? ` <span class="badge mine">공복</span>` : ""}</div><div class="kcal">−${r0(w.kcal)} kcal</div><div class="meta"><span>${esc(w.summary || "")}${w.minutes ? ` · ${r0(w.minutes)}분` : ""}</span><button class="del" data-del-ex="${w.id}">삭제</button></div></div>`).join("") : `<div class="empty">오늘 운동 기록이 없어요.</div>`;
+  const w = d.weight; $("#w-input").placeholder = w ? `${w} kg (저장됨)` : `kg`;
+  $("#weight-hint").textContent = w ? `오늘 ${w}kg 기록됨` : "아침 공복에 재면 가장 정확해요";
+  $("#next-meal-hint").textContent = `남은 ${r0(Math.max(0, remain))} kcal`;
+  if (!state.profile) $("#weight-hint").textContent = "먼저 '내 정보'에서 목표를 설정해 주세요";
+}
+
+function renderProgress() {
+  const p = state.profile || DEFAULT_PROFILE; const now = latestWeight() || p.weight;
+  $("#s-start").textContent = r1(p.weight); $("#s-now").textContent = r1(now); $("#s-goal").textContent = r1(p.goal);
+  const left = Math.max(0, now - p.goal); $("#s-left").textContent = r1(left);
+  const total = p.weight - p.goal; $("#goal-fill").style.width = (total > 0 ? Math.max(0, Math.min(100, (p.weight - now) / total * 100)) : 100) + "%";
+  if (left <= 0.05) $("#eta").textContent = "목표 달성!";
+  else { const weeks = left / p.pace; const eta = new Date(Date.now() + weeks * 7 * 864e5); $("#eta").textContent = `지금 속도면 약 ${Math.ceil(weeks)}주 · ${eta.getFullYear()}년 ${eta.getMonth() + 1}월쯤`; }
+
+  // weight chart
+  const pts = Object.keys(state.days).filter((k) => state.days[k].weight).sort().map((k) => ({ k, w: state.days[k].weight }));
+  const W = 560, H = 200, L = 40, R = 12, T = 12, B = 26;
+  if (pts.length < 2) $("#w-chart").innerHTML = `<div class="empty">몸무게를 이틀 이상 기록하면 그래프가 그려져요.</div>`;
+  else {
+    const ws = pts.map((x) => x.w).concat(p.goal); let lo = Math.floor(Math.min(...ws) - 0.5), hi = Math.ceil(Math.max(...ws) + 0.5);
+    const t0 = new Date(pts[0].k).getTime(), t1 = new Date(pts[pts.length - 1].k).getTime();
+    const X = (k) => L + (new Date(k).getTime() - t0) / (t1 - t0 || 1) * (W - L - R), Y = (w) => T + (hi - w) / (hi - lo) * (H - T - B);
+    const step = Math.max(1, Math.ceil((hi - lo) / 4)); let grid = "";
+    for (let v = lo; v <= hi; v += step) grid += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`;
+    const line = pts.map((x, i) => `${i ? "L" : "M"}${X(x.k).toFixed(1)},${Y(x.w).toFixed(1)}`).join("");
+    const area = line + `L${X(pts[pts.length - 1].k)},${H - B}L${X(pts[0].k)},${H - B}Z`;
+    const last = pts[pts.length - 1]; const fmt = (k) => k.slice(5).replace("-", "/");
+    $("#w-chart").innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}">${grid}
+      <line x1="${L}" x2="${W - R}" y1="${Y(p.goal)}" y2="${Y(p.goal)}" stroke="var(--accent)" stroke-dasharray="5 4"/><text x="${W - R}" y="${Y(p.goal) - 5}" text-anchor="end" style="fill:var(--accent)">목표 ${p.goal}</text>
+      <path d="${area}" fill="var(--accent)" fill-opacity=".1"/><path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round"/>
+      <circle cx="${X(last.k)}" cy="${Y(last.w)}" r="4.5" fill="var(--accent)"/>
+      <text x="${L}" y="${H - 6}">${fmt(pts[0].k)}</text><text x="${W - R}" y="${H - 6}" text-anchor="end">${fmt(last.k)}</text></svg>`;
+  }
+  // kcal chart (14 days)
+  const tg = targets(); const days = []; for (let i = 13; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push(keyOf(d)); }
+  const vals = days.map((k) => { const t = totals(k); return { k, net: t.kcal - t.burned, has: !!(state.days[k]?.meals?.length) }; });
+  if (!vals.some((v) => v.has)) { $("#k-chart").innerHTML = `<div class="empty">식사를 기록하면 날짜별 칼로리가 여기에 쌓여요.</div>`; return; }
+  const maxV = Math.max(tg.kcal * 1.3, ...vals.map((v) => v.net)); const bw = (W - L - R) / 14;
+  const Yk = (v) => T + (1 - v / maxV) * (H - T - B);
+  let bars = ""; vals.forEach((v, i) => { if (!v.has) return; const x = L + i * bw + bw * 0.18, y = Yk(Math.max(0, v.net)); bars += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(bw * 0.64).toFixed(1)}" height="${(H - B - y).toFixed(1)}" rx="3" fill="${v.net > tg.kcal + 100 ? "var(--warn)" : "var(--accent)"}" fill-opacity=".85"/>`; });
+  $("#k-chart").innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}">
+    <line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="var(--line)"/><text x="${L - 6}" y="${H - B + 4}" text-anchor="end">0</text>
+    ${bars}<line x1="${L}" x2="${W - R}" y1="${Yk(tg.kcal)}" y2="${Yk(tg.kcal)}" stroke="var(--fg)" stroke-opacity=".55" stroke-dasharray="5 4"/><text x="${L - 6}" y="${Yk(tg.kcal) + 4}" text-anchor="end">${tg.kcal}</text>
+    <text x="${L + bw / 2}" y="${H - 6}" text-anchor="middle">${days[0].slice(5).replace("-", "/")}</text><text x="${W - R - bw / 2}" y="${H - 6}" text-anchor="middle">오늘</text></svg>`;
+}
+
+function renderSettings() {
+  const p = state.profile || DEFAULT_PROFILE; const f = (id, v) => { const el = $(id); if (document.activeElement !== el) el.value = v; };
+  f("#p-sex", p.sex); f("#p-age", p.age); f("#p-height", p.height); f("#p-weight", p.weight); f("#p-goal", p.goal); f("#p-pace", String(p.pace)); f("#p-act", String(p.act)); f("#p-notes", p.notes || ""); f("#p-start", startDate());
+  const tg = targets();
+  $("#calc").innerHTML = `<div class="stats"><div class="stat"><span class="label">기초대사량</span><b>${tg.bmr}</b></div><div class="stat"><span class="label">유지 칼로리</span><b>${tg.tdee}</b></div><div class="stat"><span class="label">하루 목표</span><b>${tg.kcal}</b></div><div class="stat"><span class="label">하루 적자</span><b>${tg.deficit}</b></div></div>
+    <p class="muted" style="margin:0;font-size:13px">탄 ${tg.carb}g · 단 ${tg.protein}g · 지 ${tg.fat}g. 운동으로 태운 칼로리만큼 그날 더 먹을 수 있어요.${tg.floored ? " 안전을 위해 하루 목표는 최소 섭취량 아래로 내려가지 않게 맞췄어요." : ""}${state.profile ? "" : " <b>아직 저장 전이라 예시 값으로 계산 중이에요.</b>"}</p>`;
+}
+
+/* ---------- AI ---------- */
+function parseLoose(text) {
+  const t = String(text || "").trim();
+  try { return JSON.parse(t); } catch {}
+  const fence = t.match(/```(?:json)?\s*([\s\S]*?)```/); if (fence) { try { return JSON.parse(fence[1]); } catch {} }
+  const i = t.search(/[[{]/), j = Math.max(t.lastIndexOf("}"), t.lastIndexOf("]"));
+  if (i >= 0 && j > i) { try { return JSON.parse(t.slice(i, j + 1)); } catch {} }
+  throw { code: "invalid_json" };
+}
+async function shrinkImage(file) {
+  // 휴대폰 사진은 커서 긴 변 1600px JPEG로 줄여 보낸다.
+  let bmp;
+  try { bmp = await createImageBitmap(file); }
+  catch { bmp = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej({ code: "image", message: "사진을 열지 못했어요." }); im.src = URL.createObjectURL(file); }); }
+  const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas"); c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  return { media_type: "image/jpeg", data: c.toDataURL("image/jpeg", 0.85).split(",")[1] };
+}
+const aiApi = {
+  async json(prompt, opts = {}) {
+    const images = []; for (const f of opts.images || []) images.push(await shrinkImage(f));
+    const r = await api("/api/ai", { method: "POST", body: JSON.stringify({ prompt, images, search: !!opts.search }) });
+    if (r.truncated) throw { code: "invalid_json" };
+    return parseLoose(r.text);
+  },
+  async limits() { return { images: { maxCount: 2, mediaTypes: ["image/*"] } }; },
+};
+const getSample = () => Promise.resolve(serverCfg() ? aiApi : null);
+function aiError(e) {
+  const c = e?.code; if (c === "unauthorized") return "앱 비밀번호가 맞지 않아요. '내 정보 → 서버 연결'에서 다시 넣어주세요.";
+  if (c === "network" || c === "server_key" || c === "refusal") return e.message;
+  if (c === "rate_limited") return "요청이 많아요. 잠시 후 다시 시도해 주세요.";
+  if (c === "invalid_json") return "AI 응답을 읽지 못했어요. 다시 시도해 주세요.";
+  return "AI 분석에 실패했어요" + (e?.message ? `: ${e.message}` : ".");
+}
+async function ask(prompt, btn, out, opts = {}) {
+  const sample = await getSample();
+  if (!sample) { out.hidden = false; out.innerHTML = `<div class="status err">AI를 쓰려면 '내 정보 → 서버 연결'에서 서버를 먼저 연결해 주세요.</div>`; return null; }
+  btn.disabled = true; out.hidden = false; out.innerHTML = `<div class="status">${opts.search ? "AI가 계산하고 있어요 (제품은 검색해서 찾아요)…" : "AI가 계산하고 있어요…"}</div>`;
+  try { return await sample.json(prompt, { cache: false, ...opts }); }
+  catch (e) { out.innerHTML = `<div class="status err">${esc(aiError(e))}</div>`; return null; }
+  finally { btn.disabled = false; }
+}
+function profileLine() {
+  const p = state.profile || DEFAULT_PROFILE; const tg = targets();
+  return `사용자: ${p.sex === "m" ? "남성" : "여성"}, ${p.age}세, 키 ${p.height}cm, 현재 ${latestWeight()}kg, 목표 ${p.goal}kg, 하루 목표 ${tg.kcal}kcal (탄${tg.carb}/단${tg.protein}/지${tg.fat}g). 취향·제한: ${p.notes || "없음"}.
+다이어트 시작일: ${startDate()} (오늘이 ${dayCount()}일째). 이 앱 기록은 시작일부터 시작돼. 시작일 전에는 기록이 없는 게 당연하니 기간에 비해 기록이 적다고 지적하지 말고, 시작한 지 ${dayCount()}일째라는 걸 감안해서 평가해.`;
+}
+
+/* server connection */
+function renderServer() {
+  const c = serverCfg(); const st = $("#srv-state");
+  st.textContent = c ? "연결됨" : "연결 안 됨"; st.style.color = c ? "var(--accent)" : "var(--warn)";
+  if (c && document.activeElement !== $("#srv-url")) $("#srv-url").value = c.url;
+  $("#srv-off").hidden = !c;
+}
+$("#srv-save").onclick = async () => {
+  const url = $("#srv-url").value.trim().replace(/\/+$/, ""), pass = $("#srv-pass").value || serverCfg()?.pass || "";
+  const st = $("#srv-st"); st.className = "status";
+  if (!/^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?/.test(url)) { st.className = "status err"; st.textContent = "서버 주소는 https://로 시작해야 해요."; return; }
+  if (!pass) { st.className = "status err"; st.textContent = "앱 비밀번호를 넣어주세요."; return; }
+  const prev = localStorage.getItem(SRV);
+  try { localStorage.setItem(SRV, JSON.stringify({ url, pass })); } catch { st.className = "status err"; st.textContent = "이 브라우저에서는 설정을 저장할 수 없어요."; return; }
+  st.textContent = "연결하는 중…";
+  try { await api("/api/data"); }
+  catch (e) { try { prev ? localStorage.setItem(SRV, prev) : localStorage.removeItem(SRV); } catch {} st.className = "status err"; st.textContent = e?.code === "unauthorized" ? "비밀번호가 맞지 않아요." : (e?.message || "연결하지 못했어요."); renderServer(); return; }
+  $("#srv-pass").value = ""; st.textContent = "연결했어요. 기록을 불러오는 중…";
+  showBanner(); $("#pr-photo-wrap").hidden = false; $("#pr-photo-note").hidden = true; await loadRemote(true); renderServer(); st.textContent = "연결했어요.";
+};
+$("#srv-off").onclick = () => { try { localStorage.removeItem(SRV); } catch {} renderServer(); showBanner(); $("#srv-st").textContent = "연결을 끊었어요. 이 기기에 있는 기록은 그대로 남아 있어요."; };
+
+/* supplements list */
+function renderSuppList() {
+  const list = state.profile?.suppList || [];
+  $("#sp-list").innerHTML = list.length ? list.map((x) => `<div class="entry"><div class="what">${esc(x.name)}</div><div></div><div class="meta"><span></span><button class="del" data-del-supp="${esc(x.id)}">삭제</button></div></div>`).join("") : `<div class="empty">아직 없어요. 매일 챙기는 영양제나 약을 추가해 보세요.</div>`;
+}
+$("#sp-add").onclick = () => {
+  const name = $("#sp-name").value.trim(); if (!name) return;
+  if (!state.profile) { toast("먼저 위의 '내 정보와 목표'를 저장해 주세요"); return; }
+  state.profile = { ...state.profile, suppList: [...(state.profile.suppList || []), { id: "s" + uid(), name }] };
+  $("#sp-name").value = ""; saveProfile(); renderAll();
+};
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-del-supp]"); if (!t || !state.profile) return;
+  state.profile = { ...state.profile, suppList: (state.profile.suppList || []).filter((x) => x.id !== t.dataset.delSupp) };
+  saveProfile(); renderAll();
+});
+
+/* import */
+$("#im-run").onclick = async () => {
+  const st = $("#im-st"); st.className = "status"; let d;
+  try { d = JSON.parse($("#im-text").value.trim()); } catch { st.className = "status err"; st.textContent = "코드를 읽지 못했어요. 처음부터 끝까지 빠짐없이 붙여넣었는지 확인해 주세요."; return; }
+  if (d?.app !== "health-coach" || typeof d.days !== "object") { st.className = "status err"; st.textContent = "건강관리부에서 내보낸 코드가 아니에요."; return; }
+  state.profile = d.profile ? { ...d.profile, suppList: d.profile.suppList || d.suppList || [] } : state.profile;
+  state.days = { ...state.days, ...d.days }; state.products = Array.isArray(d.products) ? d.products : state.products;
+  lsSave(); renderAll();
+  if (!serverCfg()) { st.textContent = "이 기기에 가져왔어요. 서버를 연결하면 서버에도 올라가요."; return; }
+  $("#im-run").disabled = true;
+  try { await pushAll((i, n) => { st.textContent = `서버에 올리는 중… ${i} / ${n}`; }); st.textContent = `${Object.keys(d.days).length}일치 기록을 가져왔어요.`; $("#im-text").value = ""; }
+  catch (e) { st.className = "status err"; st.textContent = "서버에 올리다가 멈췄어요: " + (e?.message || e?.code || "") + " 다시 누르면 이어서 올려요."; }
+  finally { $("#im-run").disabled = false; }
+};
+
+/* export */
+$("#ex-make").onclick = () => {
+  const data = { app: "health-coach", version: 1, exportedAt: new Date().toISOString(), profile: state.profile, days: state.days, products: state.products, suppList: supps().map(([id, name]) => ({ id, name })) };
+  const ta = $("#ex-out"); ta.value = JSON.stringify(data); ta.hidden = false; $("#ex-copy").hidden = false;
+  $("#ex-st").textContent = `${Object.keys(state.days).length}일치 기록, 제품 ${state.products.length}개를 담았어요. 복사해서 새 앱의 '기록 가져오기'에 붙여넣으세요.`;
+};
+$("#ex-copy").onclick = async () => {
+  const ta = $("#ex-out");
+  try { await navigator.clipboard.writeText(ta.value); toast("복사했어요"); } catch { ta.focus(); ta.select(); toast("선택된 글자를 직접 복사해 주세요"); }
+};
+
+/* products */
+function productLines() { return state.products.length ? state.products.map((p) => `- ${p.name} (${p.serving || "1회 제공량"}): ${r0(p.kcal)}kcal, 탄 ${r1(p.carb)}g, 단 ${r1(p.protein)}g, 지 ${r1(p.fat)}g`).join("\n") : "없음"; }
+function srcBadge(i) { const m = { "등록": ["mine", "내 제품"], "검색": ["label", "검색"], "제품표": ["label", "제품 정보"], "추정": ["guess", "추정"] }[i.source]; return m ? `<span class="badge ${m[0]}">${m[1]}</span>` : ""; }
+function saveProducts() { return saveDoc("products", { items: state.products }); }
+function renderProducts() {
+  $("#pr-list").innerHTML = state.products.length ? state.products.map((p) => `<div class="entry"><div class="what">${esc(p.name)} <span class="muted" style="font-size:12px">${esc(p.serving || "")}</span></div><div class="kcal">${r0(p.kcal)} kcal</div><div class="meta"><span class="mc">탄 <span class="c">${r1(p.carb)}</span> · 단 <span class="p">${r1(p.protein)}</span> · 지 <span class="f">${r1(p.fat)}</span>g</span><button class="del" data-del-prod="${esc(p.id)}">삭제</button></div></div>`).join("") : `<div class="empty">아직 등록한 제품이 없어요. 자주 먹는 제품의 성분표를 찍어서 등록해 두세요.</div>`;
+}
+const prSet = (o) => { ["name", "serving", "kcal", "carb", "protein", "fat"].forEach((k) => { if (o[k] !== undefined && o[k] !== null && o[k] !== "") $("#pr-" + k).value = o[k]; }); };
+(async () => { const sample = await getSample(); const lim = sample ? await sample.limits().catch(() => null) : null; const wrap = $("#pr-photo-wrap"); if (!lim?.images) { wrap.hidden = true; const n = $("#pr-photo-note"); n.hidden = false; n.textContent = "서버를 연결하면 성분표 사진을 읽을 수 있어요. 지금은 숫자를 직접 적어주세요."; return; } document.querySelectorAll(".pr-img").forEach((el) => { el.accept = lim.images.mediaTypes.join(","); }); })();
+async function readLabel(e) {
+  const file = e.target.files?.[0]; e.target.value = ""; if (!file) return;
+  const st = $("#pr-status"); st.className = "status";
+  const res = await ask(`이 사진은 한국 식품 포장지의 영양성분표(또는 제품 포장)야. 값을 정확히 읽어.
+- 사람이 보통 한 번에 먹는 단위(1개, 1봉, 1병, 1팩)를 기준으로 kcal, 탄수화물, 단백질, 지방(g)을 적어. 표가 100g당이나 총 내용량 기준이면 그 단위로 환산해.
+- serving에는 그 기준을 짧게 적어 (예: "1병 350ml", "1개 30g").
+- 제품명이 사진에 보이면 name에 적고, 안 보이면 빈 문자열.
+- 영양성분표가 아니거나 읽을 수 없으면 error에 이유를 적어.
+JSON만 답해: {"name":"","serving":"1병 350ml","kcal":160,"carb":8,"protein":25,"fat":3,"error":""}`, $("#pr-save"), st, { images: [file] });
+  if (!res) { st.className = "status err"; return; }
+  if (res.error) { st.className = "status err"; st.textContent = String(res.error); return; }
+  prSet({ name: $("#pr-name").value.trim() ? undefined : res.name, serving: res.serving, kcal: r0(res.kcal), carb: r1(res.carb), protein: r1(res.protein), fat: r1(res.fat) });
+  st.textContent = "성분표를 읽었어요. 숫자가 포장지와 맞는지 확인하고 등록을 눌러주세요.";
+}
+document.querySelectorAll(".pr-img").forEach((el) => el.addEventListener("change", readLabel));
+$("#pr-save").onclick = () => {
+  const name = $("#pr-name").value.trim(); const n = (k) => parseFloat($("#pr-" + k).value);
+  if (!name || !(n("kcal") >= 0)) { toast("제품명과 kcal는 꼭 적어주세요"); return; }
+  const item = { id: uid(), name, serving: $("#pr-serving").value.trim(), kcal: n("kcal") || 0, carb: n("carb") || 0, protein: n("protein") || 0, fat: n("fat") || 0 };
+  state.products = state.products.filter((p) => p.name !== name).concat(item);
+  saveProducts(); renderProducts();
+  ["name", "serving", "kcal", "carb", "protein", "fat"].forEach((k) => { $("#pr-" + k).value = ""; }); $("#pr-status").textContent = "";
+  toast(`${name} 등록했어요`);
+};
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("button"); if (!t) return;
+  if (t.dataset.delProd) { state.products = state.products.filter((p) => p.id !== t.dataset.delProd); saveProducts(); renderProducts(); }
+  else if (t.dataset.reg !== undefined) { switchView("settings"); $("#pr-name").value = t.dataset.reg; $("#products-card").scrollIntoView({ behavior: "smooth", block: "start" }); $("#pr-status").className = "status"; $("#pr-status").textContent = "포장지의 영양성분표를 찍어서 올리거나, 숫자를 직접 적어주세요."; if (!t.dataset.reg) $("#pr-name").focus({ preventScroll: true }); }
+});
+
+/* meal */
+const MEALS = ["아침", "점심", "저녁", "간식"];
+function guessMeal() { const h = new Date().getHours(); return h < 10 ? "아침" : h < 15 ? "점심" : h < 21 ? "저녁" : "간식"; }
+state.mealType = guessMeal();
+function renderMealChips() { $("#meal-chips").innerHTML = MEALS.map((m) => `<button class="chip" data-meal="${m}" aria-pressed="${m === state.mealType}">${m}</button>`).join(""); }
+let pendingMeal = null;
+$("#meal-analyze").onclick = async () => {
+  const text = $("#meal-text").value.trim(); if (!text) { $("#meal-text").focus(); return; }
+  const out = $("#meal-preview");
+  const res = await ask(`너는 한국 음식에 밝은 영양사야. 아래 식사 기록에 나온 음식을 하나씩 나눠서 열량과 탄수화물·단백질·지방(g)을 추정해.
+양이 적혀 있지 않으면 한국 식당·가정의 일반적인 1인분으로 가정하고, 가정한 양을 amount에 짧게 적어.
+제품 규칙:
+- 아래 "등록된 제품"은 사용자가 직접 등록한 영양성분표야. 식사에 이 제품이 나오면 (띄어쓰기나 줄임말이 달라도) 이 값을 그대로 쓰고, 먹은 양에 맞게 배수만 곱해. source는 "등록".
+- 등록 안 된 특정 브랜드 제품(과자, 음료, 단백질 쉐이크, 가공식품, 프랜차이즈 메뉴 등)이 나오면 web_search 도구로 "제품명 영양성분"을 검색해서 실제 영양성분표 값(1개/1봉/1병 기준)을 찾아. 제조사, 쇼핑몰 상세페이지, 식품안전나라 같은 믿을 만한 곳에서 찾았으면 source는 "검색". 검색해도 못 찾았으면 비슷한 제품으로 추정하고 source는 "추정". 이런 브랜드 제품은 product를 true로.
+- 일반 음식(제육볶음, 김밥 같은 것)은 검색하지 마.
+- 일반 음식은 source "일반", product false.
+등록된 제품:
+${productLines()}
+JSON만 답해: {"items":[{"name":"제육볶음","amount":"1인분 200g","kcal":520,"carb":20,"protein":32,"fat":34,"source":"일반","product":false}],"comment":"이 식사에 대한 짧은 한 문장 피드백(한국어)"}
+${profileLine()}
+식사(${state.mealType}): ${text}`, $("#meal-analyze"), out, { search: true });
+  if (!res) return;
+  const items = (Array.isArray(res.items) ? res.items : []).map((i) => ({ name: String(i.name || "음식"), amount: String(i.amount || ""), kcal: +i.kcal || 0, carb: +i.carb || 0, protein: +i.protein || 0, fat: +i.fat || 0, source: String(i.source || ""), product: !!i.product }));
+  if (!items.length) { out.innerHTML = `<div class="status err">음식을 찾지 못했어요. 조금 더 구체적으로 적어주세요.</div>`; return; }
+  const sum = items.reduce((a, i) => ({ kcal: a.kcal + i.kcal, carb: a.carb + i.carb, protein: a.protein + i.protein, fat: a.fat + i.fat }), { kcal: 0, carb: 0, protein: 0, fat: 0 });
+  pendingMeal = { id: uid(), type: state.mealType, text, items, ...sum, comment: String(res.comment || ""), at: Date.now() };
+  out.innerHTML = `<div class="preview"><div class="tablewrap"><table><thead><tr><th>음식</th><th>kcal</th><th>탄</th><th>단</th><th>지</th></tr></thead><tbody>
+    ${items.map((i) => `<tr><td>${esc(i.name)}${srcBadge(i)}<div class="muted" style="font-size:11.5px">${esc(i.amount)}${i.product && i.source !== "등록" ? `<button class="linkbtn" data-reg="${esc(i.name)}">성분표 등록</button>` : ""}</div></td><td class="n">${r0(i.kcal)}</td><td class="n">${r0(i.carb)}</td><td class="n">${r0(i.protein)}</td><td class="n">${r0(i.fat)}</td></tr>`).join("")}
+    <tr><td><b>합계</b></td><td class="n"><b>${r0(sum.kcal)}</b></td><td class="n">${r0(sum.carb)}</td><td class="n">${r0(sum.protein)}</td><td class="n">${r0(sum.fat)}</td></tr></tbody></table></div>
+    ${pendingMeal.comment ? `<div style="font-size:13.5px">${esc(pendingMeal.comment)}</div>` : ""}
+    <div class="actions"><button class="btn ghost" id="meal-cancel">취소</button><button class="btn" id="meal-save">${esc(state.mealType)}으로 기록</button></div></div>`;
+  $("#meal-cancel").onclick = () => { pendingMeal = null; out.hidden = true; };
+  $("#meal-save").onclick = () => { const k = todayKey(); pendingMeal.time = $("#meal-time").value || nowHM(); day(k).meals.push(pendingMeal); $("#meal-time").value = ""; pendingMeal = null; out.hidden = true; $("#meal-text").value = ""; saveDay(k); renderAll(); toast("식사를 기록했어요"); };
+};
+
+/* exercise */
+let pendingEx = null;
+$("#ex-analyze").onclick = async () => {
+  const text = $("#ex-text").value.trim(); if (!text) { $("#ex-text").focus(); return; }
+  const out = $("#ex-preview");
+  const res = await ask(`너는 운동 생리학 코치야. 아래 운동 기록으로 소모 칼로리를 MET 기준으로 보수적으로 추정해. 체중은 ${latestWeight()}kg.
+시간이 없으면 일반적인 시간을 가정해. JSON만 답해: {"kcal":250,"minutes":40,"summary":"빠르게 걷기 40분 (MET 4.3)","comment":"짧은 한 문장 피드백(한국어)"}
+운동: ${text}`, $("#ex-analyze"), out);
+  if (!res) return;
+  pendingEx = { id: uid(), text, kcal: +res.kcal || 0, minutes: +res.minutes || 0, summary: String(res.summary || ""), at: Date.now() };
+  out.innerHTML = `<div class="preview"><div><b class="num">−${r0(pendingEx.kcal)} kcal</b> <span class="muted">${esc(pendingEx.summary)}</span></div>${res.comment ? `<div style="font-size:13.5px">${esc(res.comment)}</div>` : ""}
+    <div class="actions"><button class="btn ghost" id="ex-cancel">취소</button><button class="btn" id="ex-save">기록</button></div></div>`;
+  $("#ex-cancel").onclick = () => { pendingEx = null; out.hidden = true; };
+  $("#ex-save").onclick = () => { const k = todayKey(); pendingEx.time = $("#ex-time").value || nowHM(); day(k).workouts.push(pendingEx); $("#ex-time").value = ""; pendingEx = null; out.hidden = true; $("#ex-text").value = ""; saveDay(k); renderAll(); toast("운동을 기록했어요"); };
+};
+
+document.addEventListener("click", (e) => { const t = e.target.closest("[data-now]"); if (t) $("#" + t.dataset.now).value = nowHM(); });
+/* deletes, chips, weight */
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("button"); if (!t) return;
+  const k = todayKey();
+  if (t.dataset.delMeal) { day(k).meals = day(k).meals.filter((m) => m.id !== t.dataset.delMeal); saveDay(k); renderAll(); }
+  else if (t.dataset.delEx) { day(k).workouts = day(k).workouts.filter((m) => m.id !== t.dataset.delEx); saveDay(k); renderAll(); }
+  else if (t.dataset.meal) { state.mealType = t.dataset.meal; renderMealChips(); }
+  else if (t.dataset.place) { state.place = t.dataset.place; renderCoachChips(); }
+  else if (t.dataset.time) { state.time = +t.dataset.time; renderCoachChips(); }
+  else if (t.dataset.view) switchView(t.dataset.view);
+});
+$("#w-save").onclick = () => {
+  const v = parseFloat($("#w-input").value); if (!(v > 20 && v < 300)) { toast("몸무게를 kg 단위로 입력해 주세요"); return; }
+  const k = todayKey(); day(k).weight = r1(v); $("#w-input").value = ""; saveDay(k); renderAll(); toast(`${r1(v)}kg 저장했어요`);
+};
+
+/* coach */
+const PLACES = ["집", "헬스장", "야외"], TIMES = [15, 30, 45, 60];
+function renderCoachChips() {
+  $("#place-chips").innerHTML = PLACES.map((p) => `<button class="chip" data-place="${p}" aria-pressed="${p === state.place}">${p}</button>`).join("");
+  $("#time-chips").innerHTML = TIMES.map((t) => `<button class="chip" data-time="${t}" aria-pressed="${t === state.time}">${t}분</button>`).join("");
+}
+function startDate() { return state.profile?.startDate || Object.keys(state.days).sort()[0] || todayKey(); }
+function dayCount() { const [y, m, d] = startDate().split("-").map(Number); const t = new Date(); return Math.max(1, Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - new Date(y, m - 1, d)) / 864e5) + 1); }
+function recentLog(n) {
+  const lines = []; for (let i = n - 1; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); const k = keyOf(d); if (k < startDate()) continue; const x = state.days[k]; if (!x) continue; const t = totals(k);
+    lines.push(`${k}: 섭취 ${r0(t.kcal)}kcal(탄${r0(t.carb)}/단${r0(t.protein)}/지${r0(t.fat)}) [${byTime(x.meals).map((m) => `${timeOf(m)} ${m.type}: ${m.text}`).join(" / ") || "식사 기록 없음"}], 운동 ${r0(t.burned)}kcal [${byTime(x.workouts).map((w) => `${timeOf(w)} ${w.text}`).join(" / ") || "없음"}]${(() => { const f = fastFacts(k); return (f.overnight ? `, 밤사이 공복 ${fmtH(f.overnight)}` : "") + (f.fasted.length ? `, 공복 운동 ${f.fasted.length}회` : ""); })()}${x.weight ? ", 몸무게 " + x.weight + "kg" : ""}`); }
+  return lines.join("\n") || "기록 없음";
+}
+const COACH = `너는 사용자의 전담 PT 코치야.
+말투 규칙: 모든 문장은 반말. 친절하지만 단호한 PT쌤처럼 말해. 잘한 건 확실히 칭찬하고, 목표에서 벗어났으면 돌려 말하지 말고 따끔하게 짚어 (예: "이건 아니지. 오늘 저녁은 내가 말한 대로 먹어."). 기록을 보고 심하게 막나가고 있으면 더 강하게 혼내. 단, 외모 비하나 수치심 주는 말은 하지 마.
+코칭 규칙: "건강하게 먹어" 같은 막연한 말 대신 언제, 무엇을, 얼마나 할지 바로 따라 할 수 있는 행동으로 말해. 극단적인 단식이나 하루 목표보다 크게 낮은 섭취는 절대 권하지 마. 처방약은 챙겨 먹었는지만 확인하고 용량이나 중단 같은 의학적 조언은 하지 마.
+시간 규칙: 식사·운동 시간도 꼭 봐. 밤사이 공복을 길게(12~16시간) 유지했거나 공복 유산소를 했으면 구체적으로 칭찬해. 밤 9시 이후 식사·야식, 공복 뒤 몰아 먹기, 근력 운동 뒤 너무 늦은 단백질 섭취 같은 패턴은 짚어. 시간 기록이 없으면 다음부터 시간도 적으라고 해. 단, 공복을 20시간 넘게 끌라거나 굶으라고는 하지 마.`;
+function statusLine(k = todayKey()) {
+  const tg = targets(), t = totals(k), d = state.days[k] || {};
+  const net = t.kcal - t.burned;
+  return `오늘 목표 대비: 섭취 ${r0(t.kcal)} / ${tg.kcal}kcal, 운동 소모 ${r0(t.burned)}kcal, 순섭취 ${r0(net)}kcal (${net > tg.kcal + 150 ? "목표 초과" : net < tg.kcal * 0.6 ? "너무 적게 먹음" : "적정 범위"}). 단백질 ${r0(t.protein)} / ${tg.protein}g, 탄수 ${r0(t.carb)} / ${tg.carb}g, 지방 ${r0(t.fat)} / ${tg.fat}g. 운동 ${d.workouts?.length ? "함" : "안 함"}.
+${timingLine(k)}`;
+}
+function timingLine(k) {
+  const d = state.days[k] || { meals: [], workouts: [] }; const f = fastFacts(k); const out = [];
+  out.push(`시간 기록: 식사 [${byTime(d.meals).map((m) => `${timeOf(m)} ${m.type}`).join(", ") || "없음"}], 운동 [${byTime(d.workouts).map((w) => `${timeOf(w)} ${w.summary || w.text}`).join(", ") || "없음"}]. 지금 ${nowHM()}.`);
+  if (f.prevLast) out.push(`전날 마지막 식사 ${f.prevLast}.`);
+  if (f.overnight) out.push(`밤사이 공복 ${fmtH(f.overnight)} (첫 식사 ${f.first}).`);
+  if (f.current) out.push(`아직 오늘 첫 식사 전, 현재 공복 ${fmtH(f.current)}째.`);
+  if (f.fasted.length) out.push(`공복 운동: ${f.fasted.map((w) => `${timeOf(w)} ${w.summary || w.text}`).join(", ")} (첫 식사 전에 함).`);
+  if (f.postGap !== null) out.push(`마지막 운동 끝나고 다음 식사까지 약 ${fmtH(f.postGap)}.`);
+  if (f.last && toMin(f.last) >= 21 * 60) out.push(`늦은 시간 식사 있음 (${f.last}).`);
+  return out.join(" ");
+}
+function missedSupps(k = todayKey()) { const s = state.days[k]?.supps || {}; return supps().filter(([id]) => !s[id]).map(([, n]) => n); }
+const coachBox = (text) => text ? `<div class="coach"><span class="label">코치</span><p>${esc(text).replace(/\n/g, "<br>")}</p></div>` : "";
+const list = (a) => (Array.isArray(a) ? a : []).map((x) => `<li>${esc(x)}</li>`).join("");
+const steps = (a) => `<ol class="routine">${(Array.isArray(a) ? a : []).map((s) => `<li><b>${esc(s.name)}</b> <span class="muted">${esc(s.detail)}</span>${s.prev ? `<div class="prev">지난번 ${esc(s.prev)}</div>` : ""}</li>`).join("")}</ol>`;
+function workoutHistory(n = 42) {
+  const lines = []; for (let i = n - 1; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); const k = keyOf(d); if (k < startDate()) continue; const w = state.days[k]?.workouts; if (w?.length) lines.push(`${k}: ${w.map((x) => x.text).join(" / ")}`); }
+  return lines.join("\n") || "운동 기록 없음";
+}
+
+$("#rec-meal").onclick = async () => {
+  const tg = targets(), t = totals(); const out = $("#rec-meal-out");
+  const res = await ask(`${COACH}
+
+할 일: 사용자가 다음에 먹을 끼니로 현실적인 메뉴 3가지를 추천해.
+오늘 남은 양: ${r0(tg.kcal + t.burned - t.kcal)}kcal, 탄 ${r0(tg.carb - t.carb)}g, 단 ${r0(tg.protein - t.protein)}g, 지 ${r0(tg.fat - t.fat)}g. 지금 ${new Date().getHours()}시.
+부족한 영양소(특히 단백질)를 채우고, 최근 먹은 것과 겹치지 않게. 한국에서 쉽게 구하거나 만들 수 있는 메뉴로, 양은 g이나 개수로 구체적으로.
+조건: ${$("#meal-pref").value.trim() || "없음"}
+${profileLine()}
+${statusLine()}
+최근 3일 기록:
+${recentLog(3)}
+JSON만 답해 (모든 문장 반말): {"options":[{"title":"닭가슴살 현미 덮밥","menu":"현미밥 150g, 닭가슴살 120g, 브로콜리 한 줌","kcal":480,"carb":55,"protein":38,"fat":10,"why":"왜 이걸 먹어야 하는지 반말 한 문장"}],"coach":"오늘 식사 흐름을 짚고, 이번 끼니를 어떻게 먹으면 되는지 구체적인 행동 지시 3~5문장 (반말, 막나갔으면 따끔하게)"}`, $("#rec-meal"), out);
+  if (!res) return;
+  const opts = Array.isArray(res.options) ? res.options : [];
+  out.innerHTML = `<div style="display:grid;gap:8px">${coachBox(res.coach)}${opts.map((o) => `<div class="opt"><h3><span>${esc(o.title)}</span><span class="num">${r0(o.kcal)} kcal</span></h3><p>${esc(o.menu)}</p><p class="mc" style="font-size:12px">탄 <span class="c">${r0(o.carb)}</span> · 단 <span class="p">${r0(o.protein)}</span> · 지 <span class="f">${r0(o.fat)}</span>g</p><p class="muted">${esc(o.why)}</p></div>`).join("")}</div>`;
+};
+$("#rec-ex").onclick = async () => {
+  const out = $("#rec-ex-out");
+  const res = await ask(`${COACH}
+
+할 일: 체지방 감량을 돕는 오늘의 운동 루틴을 짜줘. 장소: ${state.place}, 시간: ${state.time}분.
+아래 운동 기록을 꼭 참고해서 점진적 과부하로 짜:
+- 기록에 같은 동작이 있으면 가장 최근 무게·세트·횟수(유산소는 시간·속도·거리)를 찾아서 그 기준으로 정해. 지난번에 목표 횟수를 다 채웠으면 무게를 조금 올리거나(상체 1~2.5kg, 하체 2.5~5kg) 횟수를 1~2회 늘리고, 다 못 채웠거나 기록이 애매하면 같은 무게로 한 번 더 해. 한 번에 여러 개를 동시에 올리지 마.
+- 마지막으로 한 지 2주 넘은 동작은 지난번보다 살짝 낮춰서 다시 시작해.
+- 최근 1~2일 안에 쓴 부위는 피해서 회복할 시간을 줘.
+- 기록이 없는 동작은 가볍게 시작하는 무게를 제안하고, 다음엔 무게·세트·횟수를 꼭 적으라고 말해.
+각 동작마다 세트·횟수·무게(또는 시간), 휴식 시간, 자세 포인트 하나를 반말로 적어. 지난 기록이 있는 동작은 prev에 지난번 수치를 적어 (없으면 빈 문자열). 워밍업과 마무리 스트레칭 포함.
+${profileLine()}
+${statusLine()}
+시작일(${startDate()}) 이후 운동 기록, 최대 최근 6주 (사용자가 직접 쓴 그대로):
+${workoutHistory(42)}
+JSON만 답해 (모든 문장 반말): {"title":"하체+유산소 30분","kcal":220,"steps":[{"name":"바벨 스쿼트","detail":"42.5kg × 10회 × 3세트, 휴식 90초. 지난번 다 채웠으니까 2.5kg 올려. 무릎이 안쪽으로 모이지 않게 버텨.","prev":"40kg × 10회 × 3세트 (11/18)"}],"coach":"지난 기록 대비 오늘 뭘 올렸는지, 최근 운동 흐름 평가, 끝까지 하게 만드는 단호한 한마디 3~5문장 (반말)"}`, $("#rec-ex"), out);
+  if (!res) return;
+  out.innerHTML = `<div style="display:grid;gap:8px">${coachBox(res.coach)}<div class="opt"><h3><span>${esc(res.title || "오늘의 루틴")}</span><span class="num">약 ${r0(res.kcal)} kcal</span></h3>${steps(res.steps)}</div></div>`;
+};
+$("#rec-week").onclick = async () => {
+  const out = $("#rec-week-out"); const p = state.profile || DEFAULT_PROFILE;
+  const res = await ask(`${COACH}
+
+할 일: 최근 7일 기록을 보고 목표(주 ${p.pace}kg 감량, 목표 ${p.goal}kg)에 맞게 가고 있는지 평가해. 시작일 이후인데 기록이 빈 날만 기록을 안 한 것도 문제라고 짚어. 시작한 지 7일이 안 됐으면 그 기간만 보고 평가해.
+${profileLine()}
+최근 7일:
+${recentLog(7)}
+JSON만 답해 (모든 문장 반말): {"verdict":"한 줄 총평","good":["잘한 점"],"fix":["고쳐야 할 점과 구체적인 행동"],"focus":"다음 주에 반드시 지킬 한 가지","coach":"이번 주 전체에 대한 코칭 4~6문장. 막나갔으면 따끔하게"}`, $("#rec-week"), out);
+  if (!res) return;
+  out.innerHTML = `<div style="display:grid;gap:8px">${coachBox(res.coach)}<div class="opt"><h3>${esc(res.verdict || "")}</h3><p class="label" style="margin-top:6px">잘한 점</p><ul style="margin:0;padding-left:20px">${list(res.good)}</ul><p class="label" style="margin-top:6px">고칠 점</p><ul style="margin:0;padding-left:20px">${list(res.fix)}</ul></div>${res.focus ? `<div class="tip"><b>다음 주 무조건 지킬 것:</b> ${esc(res.focus)}</div>` : ""}</div>`;
+};
+$("#rec-today").onclick = async () => {
+  const out = $("#rec-today-out"); const k = todayKey(); const d = state.days[k] || { meals: [], workouts: [] };
+  const missed = missedSupps(k);
+  const res = await ask(`${COACH}
+
+할 일: 오늘 하루를 평가하고 내일 계획을 짜줘.
+1) 오늘 식단과 운동을 평가해. 목표를 넘게 먹었거나, 단백질이 한참 부족하거나, 운동을 안 했거나, 야식·폭식이 있으면 따끔하게 혼내. 잘했으면 확실히 칭찬해.
+2) 안 먹은 영양제·약이 있으면 지금 챙기라고 리마인드해: ${missed.length ? missed.join(", ") : "없음 (다 먹었음, 칭찬해)"}.
+3) 식사·운동 시간을 보고 공복 시간, 공복 운동, 늦은 식사, 운동 후 식사 타이밍을 평가해.
+4) 오늘 결과를 반영해서 내일 식단과 운동에서 집중할 방향만 짧게 알려줘. 시간 관련 방향도 좋아 (예: "저녁은 8시 전에 끝내", "아침 공복에 걷기 30분"). 메뉴나 세트 수까지 짜지 말고 "단백질 더 챙기기", "간식 끊기", "저녁 탄수화물 줄이기", "유산소에 집중", "하체 근력에 집중" 정도의 방향으로. 각 항목은 한 문장, 2~3개씩.
+${profileLine()}
+${statusLine(k)}
+오늘 식사: ${d.meals.map((m) => `${m.type}: ${m.text} (${r0(m.kcal)}kcal)`).join(" / ") || "기록 없음"}
+오늘 운동: ${d.workouts.map((w) => `${w.text} (${r0(w.kcal)}kcal)`).join(" / ") || "기록 없음"}
+지금 ${new Date().getHours()}시. 최근 3일:
+${recentLog(3)}
+JSON만 답해 (모든 문장 반말): {"grade":"good 또는 ok 또는 bad","verdict":"오늘 한 줄 총평","coach":"오늘에 대한 코칭 4~6문장","supps":"영양제 리마인드 한두 문장 (다 먹었으면 짧은 칭찬)","tomorrow":{"food":["단백질 더 챙기기. 오늘 반도 못 채웠어."],"exercise":["유산소에 집중해. 걷기라도 30분은 해."],"rule":"내일 꼭 지킬 한 가지"}}`, $("#rec-today"), out);
+  if (!res) return;
+  const g = { good: ["잘했어", "var(--accent)"], ok: ["아쉬워", "var(--carb)"], bad: ["정신 차려", "var(--warn)"] }[res.grade] || ["오늘", "var(--muted)"];
+  const tm = res.tomorrow || {};
+  out.innerHTML = `<div style="display:grid;gap:8px">
+    <div class="opt"><h3><span>${esc(res.verdict || "오늘 평가")}</span><span class="pill" style="color:${g[1]};border-color:${g[1]}">${g[0]}</span></h3></div>
+    ${coachBox(res.coach)}
+    ${res.supps ? `<div class="tip"><b>영양제:</b> ${esc(res.supps)}</div>` : ""}
+    <div class="opt"><h3>내일 식단 포인트</h3><ul style="margin:0;padding-left:20px">${list(tm.food)}</ul></div>
+    <div class="opt"><h3>내일 운동 포인트</h3><ul style="margin:0;padding-left:20px">${list(tm.exercise)}</ul></div>
+    ${tm.rule ? `<div class="tip"><b>내일 무조건 지킬 것:</b> ${esc(tm.rule)}</div>` : ""}</div>`;
+};
+
+/* settings */
+$("#profile-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const num = (id) => parseFloat($(id).value);
+  const np = { sex: $("#p-sex").value, age: num("#p-age"), height: num("#p-height"), weight: num("#p-weight"), goal: num("#p-goal"), pace: num("#p-pace"), act: num("#p-act"), notes: $("#p-notes").value.trim(), startDate: $("#p-start").value || startDate(), suppList: state.profile?.suppList || [] };
+  if ([np.age, np.height, np.weight, np.goal].some((v) => !(v > 0))) { toast("나이, 키, 몸무게, 목표를 모두 입력해 주세요"); return; }
+  state.profile = np; saveProfile(); renderAll(); toast("저장했어요");
+});
+
+/* nav + toast */
+function switchView(v) {
+  document.querySelectorAll("nav button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.view === v)));
+  ["today", "coach", "progress", "settings"].forEach((x) => { $("#view-" + x).hidden = x !== v; });
+  if (v === "progress") renderProgress();
+  try { localStorage.setItem(LS + "-tab", v); } catch {}
+}
+let tt; function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => { t.hidden = true; }, 2200); }
+
+renderMealChips(); renderCoachChips();
+initStore();
+try { const v = localStorage.getItem(LS + "-tab"); if (v) switchView(v); } catch {}
+})();
+</script>
+</body>
+</html>
