@@ -8,158 +8,194 @@
 <link rel="icon" href="icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="건강관리부">
-<meta name="theme-color" content="#f6f8fb">
+<meta name="theme-color" content="#f3f2ec">
 <style>
-/* Layout: one narrow app column; sticky header with tabs; today = ring + macro bars, then log cards */
+/* Pixel look: black-and-white paper, 2px black borders, hard block shadows, square corners.
+   Colour is used only for meaning: blue = progress/done, yellow/blue/red = carb/protein/fat, red = over/warning. */
+@import url("https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css");
 :root {
-  --bg: #f6f8fb; --surface: #ffffff; --line: #e3e8f0; --fg: #172033; --muted: #66718a;
-  --accent: #2463eb; --accent-soft: #e8effd; --on-accent: #ffffff;
-  --carb: #d08a10; --protein: #7a55d6; --fat: #d2457a; --warn: #c2410c;
-  --font-body: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
-  --font-num: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
-  --r: 14px;
+  --bg: #f3f2ec; --surface: #ffffff; --line: #111111; --grid: #d6d5cf; --fg: #111111; --muted: #6a6a66;
+  --accent: #111111; --on-accent: #ffffff; --pop: #2f6bff; --pop-soft: #e3ebff;
+  --carb: #f2b705; --protein: #2f6bff; --fat: #e5484d; --warn: #e5484d;
+  --font-body: Galmuri11, -apple-system, "Apple SD Gothic Neo", system-ui, sans-serif;
+  --font-num: Galmuri11, -apple-system, "Apple SD Gothic Neo", system-ui, sans-serif;
+  --font-input: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", system-ui, sans-serif;
+  --px: 2px; --shadow: 4px 4px 0 var(--line); --shadow-sm: 2px 2px 0 var(--line);
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #0f141d; --surface: #171e2a; --line: #273143; --fg: #e7ecf5; --muted: #95a1b8;
-  --accent: #6b9bff; --accent-soft: #1c2a47; --on-accent: #0b1220;
-  --carb: #e5a63a; --protein: #a98bf0; --fat: #ec7aa3; --warn: #f08a5a; color-scheme: dark } }
-:root[data-theme="dark"] {
-  --bg: #0f141d; --surface: #171e2a; --line: #273143; --fg: #e7ecf5; --muted: #95a1b8;
-  --accent: #6b9bff; --accent-soft: #1c2a47; --on-accent: #0b1220;
-  --carb: #e5a63a; --protein: #a98bf0; --fat: #ec7aa3; --warn: #f08a5a; color-scheme: dark }
-.supps { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px }
-.supp { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); cursor: pointer; font-weight: 500; min-width: 0 }
-.supp input { width: 20px; height: 20px; padding: 0; accent-color: var(--accent); flex: none; margin: 0 }
-.supp:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); color: var(--accent) }
+  --bg: #121212; --surface: #1c1c1c; --line: #eeeeea; --grid: #3a3a38; --fg: #eeeeea; --muted: #9a9a94;
+  --accent: #eeeeea; --on-accent: #121212; --pop: #6f9bff; --pop-soft: #1d2847;
+  --carb: #f5c533; --protein: #6f9bff; --fat: #ff6b6f; --warn: #ff6b6f; color-scheme: dark } }
 * { box-sizing: border-box }
 :root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px) }
-body { margin: 0 }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 14px; line-height: 1.6;
+  -webkit-font-smoothing: none; font-smooth: never; text-rendering: optimizeSpeed }
+img, svg.px { image-rendering: pixelated; shape-rendering: crispEdges }
 img { max-width: 100% }
 [hidden] { display: none !important }
-body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.55 }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg) }
-.wrap { max-width: 620px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 48px }
-header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 14px 8px; display: grid; gap: 10px }
-.brand { display: flex; align-items: baseline; justify-content: space-between; gap: 12px }
-.brand h1 { font-size: 20px; margin: 0; letter-spacing: -0.02em }
-.brand .date { color: var(--muted); font-size: 13px; font-family: var(--font-num) }
-nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 4px }
-nav button { border: 0; background: none; color: var(--muted); font: inherit; font-weight: 600; font-size: 14px; padding: 7px 0; border-radius: 999px; cursor: pointer }
-nav button[aria-selected="true"] { background: var(--accent); color: var(--on-accent) }
-button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
-section.view { display: grid; gap: 14px; padding-top: 8px }
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: grid; gap: 12px; min-width: 0 }
-.card h2 { font-size: 15px; margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 8px }
-.card h2 small { color: var(--muted); font-weight: 500; font-size: 12px }
-.num, .mc, .kcal, .ring .big, .balance b, .stat b, td.n { font-family: var(--font-num); font-variant-numeric: tabular-nums }
+.wrap { max-width: 620px; margin: 0 auto; padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)); padding-block: 0 56px }
+header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 14px 10px; display: grid; gap: 10px }
+.brand { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+.brand h1 { font-size: 20px; margin: 0; font-weight: 700; display: flex; align-items: center; gap: 8px; letter-spacing: 0 }
+.brand h1 svg { width: 24px; height: 24px }
+.brand .date { color: var(--muted); font-size: 12px }
+nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; background: var(--surface); border: var(--px) solid var(--line); box-shadow: var(--shadow-sm) }
+nav button { border: 0; border-right: var(--px) solid var(--line); background: none; color: var(--fg); font: inherit; font-size: 13px; padding: 8px 0; cursor: pointer }
+nav button:last-child { border-right: 0 }
+nav button[aria-selected="true"] { background: var(--accent); color: var(--on-accent); font-weight: 700 }
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: var(--px) dashed var(--pop); outline-offset: 3px }
+section.view { display: grid; gap: 18px; padding-top: 8px }
+.card { background: var(--surface); border: var(--px) solid var(--line); box-shadow: var(--shadow); padding: 14px; display: grid; gap: 12px; min-width: 0 }
+.card h2 { font-size: 15px; margin: 0; display: flex; justify-content: flex-start; align-items: baseline; gap: 8px; font-weight: 700 }
+.card h2::before { content: ""; width: 8px; height: 8px; background: var(--fg); flex: none; align-self: center; margin-right: -2px }
+.card h2 small { margin-left: auto; color: var(--muted); font-weight: 400; font-size: 11px; text-align: right }
+.num, .mc, .kcal, .big, .balance b, .stat b, td.n { font-family: var(--font-num); font-variant-numeric: tabular-nums }
 .muted { color: var(--muted) }
-.label { font-size: 11px; letter-spacing: 0.06em; color: var(--muted); font-weight: 600 }
+.label { font-size: 11px; color: var(--muted) }
 
-/* summary */
-.summary { display: grid; grid-template-columns: 150px 1fr; gap: 18px; align-items: center }
-.ring { position: relative; width: 150px; height: 150px }
-.ring svg { width: 100%; height: 100%; transform: rotate(-90deg) }
-.ring .center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center }
-.ring .big { font-family: var(--font-num); font-size: 28px; font-weight: 600; line-height: 1.1 }
-.ring .sub { font-size: 12px; color: var(--muted) }
-.balance { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; font-size: 12px; color: var(--muted) }
-.balance b { display: block; font-family: var(--font-num); font-size: 16px; color: var(--fg); font-weight: 600 }
-.macros { display: grid; gap: 9px }
-.macro { display: grid; gap: 4px }
-.macro .row { display: flex; justify-content: space-between; font-size: 13px }
-.bar { height: 7px; background: var(--line); border-radius: 99px; overflow: hidden }
-.bar i { display: block; height: 100%; border-radius: 99px; width: 0; transition: width .4s }
-@media (max-width: 460px) { .summary { grid-template-columns: 1fr; justify-items: center } .macros { width: 100% } }
+/* summary: big number + 20-block kcal gauge */
+.summary { display: grid; gap: 14px }
+.kcalbox { display: grid; gap: 8px }
+.kcalbox .top { display: flex; align-items: baseline; gap: 8px }
+.big { font-size: 34px; font-weight: 700; line-height: 1 }
+.kcalbox .sub { font-size: 12px; color: var(--muted) }
+.blocks { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px }
+.blocks i { aspect-ratio: 1 / 1.4; border: var(--px) solid var(--line); background: var(--surface) }
+.blocks i.on { background: var(--pop) }
+.blocks i.over { background: var(--warn) }
+.balance { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; font-size: 11px; color: var(--muted); border-top: var(--px) dashed var(--grid); padding-top: 10px }
+.balance b { display: block; font-size: 16px; color: var(--fg); font-weight: 700 }
+.macros { display: grid; gap: 8px }
+.macro { display: grid; gap: 3px }
+.macro .row { display: flex; justify-content: space-between; font-size: 12px }
+.bar { height: 12px; background: var(--surface); border: var(--px) solid var(--line); position: relative; overflow: hidden }
+.bar i { display: block; height: 100%; width: 0; transition: width .4s steps(8) }
+.bar::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 8px, var(--surface) 8px 10px) }
 
 /* inputs */
-textarea, input, select { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; width: 100%; min-width: 0 }
+textarea, input, select { font: inherit; font-family: var(--font-input); font-size: 15px; color: var(--fg); background: var(--surface); border: var(--px) solid var(--line); border-radius: 0; padding: 9px 11px; width: 100%; min-width: 0; box-shadow: inset 2px 2px 0 var(--grid) }
+select { -webkit-appearance: none; appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--fg) 50%), linear-gradient(135deg, var(--fg) 50%, transparent 50%); background-position: calc(100% - 15px) 55%, calc(100% - 10px) 55%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 28px }
 textarea { resize: vertical; min-height: 64px }
 .chips { display: flex; flex-wrap: wrap; gap: 6px }
-.chip { border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 99px; cursor: pointer }
-.chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600 }
-.btn { border: 0; background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 600; padding: 10px 16px; border-radius: 10px; cursor: pointer }
-.btn.ghost { background: transparent; color: var(--fg); border: 1px solid var(--line) }
+.chip { border: var(--px) solid var(--line); background: var(--surface); color: var(--fg); font: inherit; font-size: 12px; padding: 4px 10px; cursor: pointer; box-shadow: var(--shadow-sm) }
+.chip[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); box-shadow: none; transform: translate(2px, 2px) }
+.btn { border: var(--px) solid var(--line); background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 700; font-size: 13px; padding: 9px 14px; cursor: pointer; box-shadow: var(--shadow-sm) }
+.btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: none }
+.btn.ghost { background: var(--surface); color: var(--fg) }
 .btn:disabled { opacity: .5; cursor: default }
+.btn.big-btn { width: 100%; padding: 12px; font-size: 14px }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end }
 .inline { display: flex; gap: 8px; align-items: center }
 .inline input { flex: 1 }
-.timerow { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted) }
-.timerow input { width: auto; flex: none; padding: 7px 10px; font-variant-numeric: tabular-nums }
-.timerow .now { border: 0; background: none; color: var(--accent); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; padding: 0 }
-.tm { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 500; margin-right: 6px }
-.fastline { font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 12px }
-.fastline b { color: var(--fg); font-weight: 600; font-variant-numeric: tabular-nums }
+.timerow { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted) }
+.timerow input { width: auto; flex: none; padding: 6px 9px }
+.timerow .now { border: 0; background: none; color: var(--fg); font: inherit; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 0 }
+.tm { color: var(--muted); margin-right: 6px }
+.fastline { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 12px }
+.fastline b { color: var(--fg); font-weight: 700 }
+
+/* supplements: pixel checkboxes */
+.supps { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px }
+.supp { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: var(--px) solid var(--line); background: var(--surface); cursor: pointer; min-width: 0; font-size: 13px }
+.supp input { -webkit-appearance: none; appearance: none; width: 18px; height: 18px; padding: 0; margin: 0; flex: none; border: var(--px) solid var(--line); background: var(--surface); box-shadow: none; display: grid; place-content: center }
+.supp input:checked { background: var(--pop) }
+.supp input:checked::after { content: ""; width: 6px; height: 10px; border: solid #fff; border-width: 0 3px 3px 0; transform: translateY(-1px) rotate(45deg) }
+.supp:has(input:checked) { background: var(--pop-soft) }
+.supp:has(input:checked) span { text-decoration: line-through; text-decoration-thickness: 2px }
 
 /* entries */
 .entries { display: grid; gap: 8px }
-.entry { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 10px 12px; border-radius: 10px; background: var(--bg) }
-.entry .what { min-width: 0; overflow-wrap: anywhere }
-.entry .tag { font-size: 11px; font-weight: 700; color: var(--accent); margin-right: 6px }
-.entry .kcal { font-family: var(--font-num); font-weight: 600; text-align: right }
-.entry .meta { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted) }
-.entry .del { border: 0; background: none; color: var(--muted); cursor: pointer; font: inherit; font-size: 12px; padding: 0 }
+.entry { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 9px 10px; border: var(--px) solid var(--line); background: var(--surface) }
+.entry .what { min-width: 0; overflow-wrap: anywhere; font-size: 13px }
+.entry .tag { font-size: 11px; font-weight: 700; color: var(--on-accent); background: var(--accent); padding: 0 4px; margin-right: 6px }
+.entry .kcal { font-weight: 700; text-align: right; font-size: 13px }
+.entry .meta { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--muted); border-top: var(--px) dotted var(--grid); padding-top: 4px }
+.entry .del { border: 0; background: none; color: var(--muted); cursor: pointer; font: inherit; font-size: 11px; padding: 0 }
 .entry .del:hover { color: var(--warn) }
-.empty { color: var(--muted); font-size: 13px; padding: 6px 2px }
-.mc { font-family: var(--font-num) }
-.mc .c { color: var(--carb) } .mc .p { color: var(--protein) } .mc .f { color: var(--fat) }
+.empty { color: var(--muted); font-size: 12px; padding: 4px 2px }
+.mc .c, .mc .p, .mc .f { font-weight: 700; color: var(--fg); padding: 0 2px; border-bottom: 3px solid }
+.mc .c { border-color: var(--carb) } .mc .p { border-color: var(--protein) } .mc .f { border-color: var(--fat) }
 
 /* analysis preview */
-.preview { border: 1px dashed var(--accent); border-radius: 10px; padding: 12px; display: grid; gap: 8px; background: var(--accent-soft) }
-.preview table { width: 100%; border-collapse: collapse; font-size: 13px }
-.preview th { text-align: left; font-weight: 600; color: var(--muted); font-size: 11px; padding: 2px 4px }
-.preview td { padding: 4px; border-top: 1px solid var(--line); vertical-align: top }
-.preview td.n { text-align: right; font-family: var(--font-num); white-space: nowrap }
+.preview { border: var(--px) dashed var(--line); padding: 12px; display: grid; gap: 8px; background: var(--bg) }
+.preview table { width: 100%; border-collapse: collapse; font-size: 12px }
+.preview th { text-align: left; font-weight: 400; color: var(--muted); font-size: 11px; padding: 2px 4px }
+.preview td { padding: 4px; border-top: var(--px) solid var(--grid); vertical-align: top }
+.preview td.n { text-align: right; white-space: nowrap }
 .tablewrap { overflow-x: auto }
-.status { font-size: 13px; color: var(--muted) }
+.status { font-size: 12px; color: var(--muted) }
 .status.err { color: var(--warn) }
 
+/* coach: pixel face + speech bubble */
+.coach-row { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: start }
+.coach-row.small { grid-template-columns: 44px 1fr; gap: 10px }
+.coach-face { width: 64px; height: 64px; border: var(--px) solid var(--line); background: var(--bg); display: grid; place-items: end center; overflow: hidden }
+.coach-row.small .coach-face { width: 44px; height: 44px }
+.coach-face svg { width: 100%; height: 100% }
+.coach-face.bad { animation: shake .4s steps(4) 2 }
+@keyframes shake { 25% { transform: translateX(-3px) } 75% { transform: translateX(3px) } }
+.coach-name { font-size: 10px; color: var(--muted); text-align: center; margin-top: 3px }
+.bubble { position: relative; border: var(--px) solid var(--line); background: var(--surface); padding: 10px 12px; font-size: 13.5px; line-height: 1.7; box-shadow: var(--shadow-sm); min-width: 0; overflow-wrap: anywhere }
+.bubble::before, .bubble::after { content: ""; position: absolute; top: 14px; width: 0; height: 0; border-style: solid }
+.bubble::before { left: -10px; border-width: 6px 10px 6px 0; border-color: transparent var(--line) transparent transparent }
+.bubble::after { left: -6px; top: 16px; border-width: 4px 7px 4px 0; border-color: transparent var(--surface) transparent transparent }
+.bubble p { margin: 0 }
+.bubble p + p { margin-top: 6px }
+.bubble .verdict { font-weight: 700; font-size: 14.5px }
+.bubble.typing::after { content: none }
+.bubble .cursor { display: inline-block; width: 7px; height: 13px; background: var(--fg); vertical-align: -2px; animation: blink 1s steps(1) infinite }
+@keyframes blink { 50% { opacity: 0 } }
+.grade { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 6px; border: var(--px) solid var(--line); margin-left: 6px; vertical-align: 2px; color: #fff }
+
 /* recommendations */
-.opt { border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 4px; background: var(--bg) }
-.opt h3 { margin: 0; font-size: 15px; display: flex; justify-content: space-between; gap: 8px }
-.opt p { margin: 0; font-size: 13.5px }
-ol.routine { margin: 0; padding-left: 22px; display: grid; gap: 6px }
-ol.routine b { font-weight: 600 }
-ol.routine .prev { font-size: 12px; color: var(--accent); font-variant-numeric: tabular-nums }
-.tip { font-size: 13.5px; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft) }
-.coach { border-left: 3px solid var(--accent); padding: 4px 0 4px 12px; display: grid; gap: 2px }
-.coach p { margin: 0; font-size: 14.5px; line-height: 1.65 }
-.pill { font-size: 12px; font-weight: 700; border: 1.5px solid; border-radius: 99px; padding: 1px 10px; white-space: nowrap; align-self: center }
+.opt { border: var(--px) solid var(--line); padding: 11px; display: grid; gap: 4px; background: var(--surface) }
+.opt h3 { margin: 0; font-size: 14px; display: flex; justify-content: space-between; gap: 8px }
+.opt p { margin: 0; font-size: 13px }
+.opt ul { font-size: 13px }
+ol.routine { margin: 0; padding-left: 22px; display: grid; gap: 6px; font-size: 13px }
+ol.routine b { font-weight: 700 }
+ol.routine .prev { font-size: 11px; color: var(--pop) }
+.tip { font-size: 13px; padding: 9px 11px; border: var(--px) solid var(--line); background: var(--pop-soft) }
+.pill { font-size: 11px; font-weight: 700; border: var(--px) solid; padding: 0 8px; white-space: nowrap; align-self: center }
 
 /* progress */
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px }
-.stat { display: grid; gap: 2px; text-align: center }
-.stat b { font-family: var(--font-num); font-size: 18px }
+.stat { display: grid; gap: 2px; text-align: center; border: var(--px) solid var(--line); padding: 6px 2px }
+.stat b { font-size: 16px }
 @media (max-width: 460px) { .stats { grid-template-columns: repeat(2, 1fr) } }
-.chart { width: 100%; height: auto; display: block }
-.chart text { fill: var(--muted); font-family: var(--font-num); font-size: 11px }
-.goalbar { height: 10px; background: var(--line); border-radius: 99px; overflow: hidden }
-.goalbar i { display: block; height: 100%; background: var(--accent); border-radius: 99px }
+.chart { width: 100%; height: auto; display: block; shape-rendering: crispEdges }
+.chart path, .chart circle { shape-rendering: auto }
+.chart text { fill: var(--muted); font-family: var(--font-num); font-size: 10px }
+.goalbar { height: 16px; border: var(--px) solid var(--line); position: relative; overflow: hidden }
+.goalbar i { display: block; height: 100%; background: var(--pop) }
+.goalbar::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 10px, var(--surface) 10px 12px) }
 
 /* settings */
 .form { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px }
-.form label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); min-width: 0 }
+.form label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); min-width: 0 }
 .form .full { grid-column: 1 / -1 }
 @media (max-width: 420px) { .form { grid-template-columns: 1fr } }
-.badge { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 0 6px; border-radius: 99px; border: 1px solid; margin-left: 4px; vertical-align: 1px; white-space: nowrap }
-.badge.mine { color: var(--accent); border-color: var(--accent) } .badge.label { color: var(--muted); border-color: var(--line) } .badge.guess { color: var(--warn); border-color: var(--warn) }
-.linkbtn { border: 0; background: none; color: var(--accent); font: inherit; font-size: 11.5px; font-weight: 600; padding: 0; cursor: pointer; margin-left: 4px }
+.badge { display: inline-block; font-size: 10px; font-weight: 700; padding: 0 4px; border: var(--px) solid; margin-left: 4px; vertical-align: 1px; white-space: nowrap }
+.badge.mine { color: var(--pop); border-color: var(--pop) } .badge.label { color: var(--muted); border-color: var(--muted) } .badge.guess { color: var(--warn); border-color: var(--warn) }
+.linkbtn { border: 0; background: none; color: var(--fg); text-decoration: underline; font: inherit; font-size: 11px; padding: 0; cursor: pointer; margin-left: 4px }
 .sr { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden }
-.photo-btn { display: flex; justify-content: center; align-items: center; gap: 6px; padding: 10px; border: 1px dashed var(--accent); border-radius: 10px; color: var(--accent); font-weight: 600; cursor: pointer; position: relative }
-.photo-btn:focus-within { outline: 2px solid var(--accent); outline-offset: 2px }
+.photo-btn { display: flex; justify-content: center; align-items: center; gap: 6px; padding: 10px; border: var(--px) dashed var(--line); color: var(--fg); font-size: 13px; cursor: pointer; position: relative }
+.photo-btn:focus-within { outline: var(--px) dashed var(--pop); outline-offset: 3px }
 .photo-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
 .grid5 { display: grid; grid-template-columns: 2fr repeat(4, 1fr); gap: 6px }
 .grid5 label { display: grid; gap: 2px; font-size: 11px; color: var(--muted); min-width: 0 }
 @media (max-width: 460px) { .grid5 { grid-template-columns: repeat(2, 1fr) } .grid5 label:first-child { grid-column: 1 / -1 } }
-.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 9px 16px; border-radius: 99px; font-size: 13px; z-index: 20 }
-.banner { font-size: 13px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--muted) }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--accent); color: var(--on-accent); border: var(--px) solid var(--line); box-shadow: var(--shadow-sm); padding: 8px 14px; font-size: 12px; z-index: 20 }
+.banner { font-size: 12px; padding: 10px 12px; border: var(--px) solid var(--line); background: var(--surface); color: var(--muted) }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important } }
 </style>
 </head>
 <body>
 
 <div class="wrap">
   <header>
-    <div class="brand"><h1>건강관리부</h1><span class="date" id="today-label"></span></div>
+    <div class="brand"><h1><span id="brand-face"></span>건강관리부</h1><span class="date" id="today-label"></span></div>
     <nav role="tablist">
       <button role="tab" data-view="today" aria-selected="true">오늘</button>
       <button role="tab" data-view="coach" aria-selected="false">추천</button>
@@ -174,9 +210,9 @@ ol.routine .prev { font-size: 12px; color: var(--accent); font-variant-numeric: 
   <section class="view" id="view-today">
     <div class="card">
       <div class="summary">
-        <div class="ring">
-          <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="11"/><circle id="ring-arc" cx="60" cy="60" r="52" fill="none" stroke="var(--accent)" stroke-width="11" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7" style="transition: stroke-dashoffset .5s"/></svg>
-          <div class="center"><span class="big" id="remain">0</span><span class="sub" id="remain-label">남은 kcal</span></div>
+        <div class="kcalbox">
+          <div class="top"><span class="big" id="remain">0</span><span class="sub" id="remain-label">남은 kcal</span></div>
+          <div class="blocks" id="kcal-blocks" aria-hidden="true"></div>
         </div>
         <div class="macros" id="macros"></div>
       </div>
@@ -188,8 +224,9 @@ ol.routine .prev { font-size: 12px; color: var(--accent); font-variant-numeric: 
     </div>
 
     <div class="card">
-      <h2>오늘 피드백 <small>하루 마무리할 때 눌러보세요</small></h2>
-      <div class="actions"><button class="btn" id="rec-today">오늘 피드백 받기</button></div>
+      <h2>오늘 피드백 <small>하루 마무리할 때 눌러</small></h2>
+      <div class="coach-row"><div><div class="coach-face" id="today-face"></div><div class="coach-name">교관</div></div><div class="bubble" id="today-bubble"><p>오늘 먹은 거, 운동한 거 다 적었어? 다 적었으면 아래 버튼 눌러. 냉정하게 봐줄게.</p></div></div>
+      <button class="btn big-btn" id="rec-today">오늘 피드백 받기</button>
       <div id="rec-today-out"></div>
     </div>
 
@@ -479,7 +516,7 @@ function renderToday() {
   $("#remain-label").textContent = remain >= 0 ? "남은 kcal" : "초과 kcal";
   $("#remain").style.color = remain >= 0 ? "" : "var(--warn)";
   const frac = Math.min(1, budget ? t.kcal / budget : 0);
-  const arc = $("#ring-arc"); arc.style.strokeDashoffset = 326.7 * (1 - frac); arc.style.stroke = remain >= 0 ? "var(--accent)" : "var(--warn)";
+  const on = Math.round(frac * 20); $("#kcal-blocks").innerHTML = Array.from({ length: 20 }, (_, i) => `<i class="${i < on ? (remain >= 0 ? "on" : "over") : ""}"></i>`).join("");
   $("#b-target").textContent = tg.kcal.toLocaleString(); $("#b-eaten").textContent = r0(t.kcal).toLocaleString(); $("#b-burned").textContent = r0(t.burned).toLocaleString();
   $("#macros").innerHTML = [["탄수화물", "carb", t.carb, tg.carb], ["단백질", "protein", t.protein, tg.protein], ["지방", "fat", t.fat, tg.fat]].map(([n, k, v, g]) =>
     `<div class="macro"><div class="row"><span>${n}</span><span class="num">${r0(v)} / ${g}g</span></div><div class="bar"><i style="width:${Math.min(100, g ? v / g * 100 : 0)}%;background:var(--${k})"></i></div></div>`).join("");
@@ -518,14 +555,14 @@ function renderProgress() {
     const t0 = new Date(pts[0].k).getTime(), t1 = new Date(pts[pts.length - 1].k).getTime();
     const X = (k) => L + (new Date(k).getTime() - t0) / (t1 - t0 || 1) * (W - L - R), Y = (w) => T + (hi - w) / (hi - lo) * (H - T - B);
     const step = Math.max(1, Math.ceil((hi - lo) / 4)); let grid = "";
-    for (let v = lo; v <= hi; v += step) grid += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`;
+    for (let v = lo; v <= hi; v += step) grid += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`;
     const line = pts.map((x, i) => `${i ? "L" : "M"}${X(x.k).toFixed(1)},${Y(x.w).toFixed(1)}`).join("");
     const area = line + `L${X(pts[pts.length - 1].k)},${H - B}L${X(pts[0].k)},${H - B}Z`;
     const last = pts[pts.length - 1]; const fmt = (k) => k.slice(5).replace("-", "/");
     $("#w-chart").innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}">${grid}
       <line x1="${L}" x2="${W - R}" y1="${Y(p.goal)}" y2="${Y(p.goal)}" stroke="var(--accent)" stroke-dasharray="5 4"/><text x="${W - R}" y="${Y(p.goal) - 5}" text-anchor="end" style="fill:var(--accent)">목표 ${p.goal}</text>
-      <path d="${area}" fill="var(--accent)" fill-opacity=".1"/><path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round"/>
-      <circle cx="${X(last.k)}" cy="${Y(last.w)}" r="4.5" fill="var(--accent)"/>
+      <path d="${area}" fill="var(--pop)" fill-opacity=".12"/><path d="${line}" fill="none" stroke="var(--pop)" stroke-width="2.5" stroke-linejoin="miter"/>
+      <circle cx="${X(last.k)}" cy="${Y(last.w)}" r="4.5" fill="var(--pop)"/>
       <text x="${L}" y="${H - 6}">${fmt(pts[0].k)}</text><text x="${W - R}" y="${H - 6}" text-anchor="end">${fmt(last.k)}</text></svg>`;
   }
   // kcal chart (14 days)
@@ -536,7 +573,7 @@ function renderProgress() {
   const Yk = (v) => T + (1 - v / maxV) * (H - T - B);
   let bars = ""; vals.forEach((v, i) => { if (!v.has) return; const x = L + i * bw + bw * 0.18, y = Yk(Math.max(0, v.net)); bars += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(bw * 0.64).toFixed(1)}" height="${(H - B - y).toFixed(1)}" rx="3" fill="${v.net > tg.kcal + 100 ? "var(--warn)" : "var(--accent)"}" fill-opacity=".85"/>`; });
   $("#k-chart").innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}">
-    <line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="var(--line)"/><text x="${L - 6}" y="${H - B + 4}" text-anchor="end">0</text>
+    <line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="var(--grid)"/><text x="${L - 6}" y="${H - B + 4}" text-anchor="end">0</text>
     ${bars}<line x1="${L}" x2="${W - R}" y1="${Yk(tg.kcal)}" y2="${Yk(tg.kcal)}" stroke="var(--fg)" stroke-opacity=".55" stroke-dasharray="5 4"/><text x="${L - 6}" y="${Yk(tg.kcal) + 4}" text-anchor="end">${tg.kcal}</text>
     <text x="${L + bw / 2}" y="${H - 6}" text-anchor="middle">${days[0].slice(5).replace("-", "/")}</text><text x="${W - R - bw / 2}" y="${H - 6}" text-anchor="middle">오늘</text></svg>`;
 }
@@ -602,7 +639,7 @@ function profileLine() {
 /* server connection */
 function renderServer() {
   const c = serverCfg(); const st = $("#srv-state");
-  st.textContent = c ? "연결됨" : "연결 안 됨"; st.style.color = c ? "var(--accent)" : "var(--warn)";
+  st.textContent = c ? "연결됨" : "연결 안 됨"; st.style.color = c ? "var(--pop)" : "var(--warn)";
   if (c && document.activeElement !== $("#srv-url")) $("#srv-url").value = c.url;
   $("#srv-off").hidden = !c;
 }
@@ -806,7 +843,43 @@ function timingLine(k) {
   return out.join(" ");
 }
 function missedSupps(k = todayKey()) { const s = state.days[k]?.supps || {}; return supps().filter(([id]) => !s[id]).map(([, n]) => n); }
-const coachBox = (text) => text ? `<div class="coach"><span class="label">코치</span><p>${esc(text).replace(/\n/g, "<br>")}</p></div>` : "";
+/* pixel coach: 16×16 sprite drawn from text rows; mood changes brows, cheeks and mouth */
+const SPRITE_COLORS = { K: "#111111", H: "#c99a5b", S: "#f3c9a0", G: "#66753a", W: "#ffffff", R: "#e5484d" };
+const SPRITE_BASE = [
+  "......KKKK......", ".....KHHHHK.....", "....KHHKKHHK....", "....KHHHHHHK....",
+  "...KKKKKKKKKK...", ".KKHHHHHHHHHHKK.", "KHHHHHHHHHHHHHHK", ".KKKKKKKKKKKKKK.",
+  "...KSSSSSSSSK...", "...KSKKSSKKSK...", "..KSSSKSSKSSSK..", "...KSSSSSSSSK...",
+  "...KSSKKKKSSK...", "....KSSSSSSK....", ".....KKKKKK.....", "..GGGGKWWKGGGG..",
+];
+const SPRITE_MOOD = {
+  stern: {},
+  good: { 12: "...KSKSSSSKSK...", 13: "....KSKKKKSK...." },
+  bad: { 9: "...KKKSSSSKKK...", 11: "...KRSSSSSSRK...", 12: "...KSSKRRKSSK...", 13: "....KSSKKSSK...." },
+};
+function coachSvg(mood = "stern") {
+  const rows = SPRITE_BASE.map((r, i) => SPRITE_MOOD[mood]?.[i] || r);
+  let rects = "";
+  rows.forEach((r, y) => [...r].forEach((c, x) => { if (SPRITE_COLORS[c]) rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="${SPRITE_COLORS[c]}"/>`; }));
+  return `<svg class="px" viewBox="0 0 16 16" role="img" aria-label="코치">${rects}</svg>`;
+}
+const paras = (text) => String(text || "").split(/\n+/).map((t) => t.trim()).filter(Boolean).map((t) => `<p>${esc(t)}</p>`).join("");
+const coachBox = (text, mood = "stern") => text ? `<div class="coach-row small"><div class="coach-face">${coachSvg(mood)}</div><div class="bubble">${paras(text)}</div></div>` : "";
+// Types the bubble out letter by letter, like a game dialogue box.
+function typeBubble(el, html) {
+  clearInterval(el._typer);
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { el.innerHTML = html; return; }
+  const tmp = document.createElement("div"); tmp.innerHTML = html;
+  const nodes = []; const walk = (n) => n.childNodes.forEach((c) => { if (c.nodeType === 3) { nodes.push([c, c.textContent]); c.textContent = ""; } else walk(c); }); walk(tmp);
+  el.innerHTML = ""; el.append(...tmp.childNodes);
+  const cur = document.createElement("span"); cur.className = "cursor"; el.append(cur);
+  let i = 0, j = 0;
+  el._typer = setInterval(() => {
+    for (let n = 0; n < 2 && i < nodes.length; n++) { const [node, full] = nodes[i]; node.textContent = full.slice(0, ++j); if (j >= full.length) { i++; j = 0; } }
+    if (i >= nodes.length) { clearInterval(el._typer); cur.remove(); }
+  }, 28);
+  el.onclick = () => { clearInterval(el._typer); nodes.forEach(([n, f]) => (n.textContent = f)); cur.remove(); };
+}
+function setTodayFace(mood) { const f = $("#today-face"); f.innerHTML = coachSvg(mood); f.classList.remove("bad"); if (mood === "bad") { void f.offsetWidth; f.classList.add("bad"); } }
 const list = (a) => (Array.isArray(a) ? a : []).map((x) => `<li>${esc(x)}</li>`).join("");
 const steps = (a) => `<ol class="routine">${(Array.isArray(a) ? a : []).map((s) => `<li><b>${esc(s.name)}</b> <span class="muted">${esc(s.detail)}</span>${s.prev ? `<div class="prev">지난번 ${esc(s.prev)}</div>` : ""}</li>`).join("")}</ol>`;
 function workoutHistory(n = 42) {
@@ -865,6 +938,8 @@ JSON만 답해 (모든 문장 반말): {"verdict":"한 줄 총평","good":["잘�
 $("#rec-today").onclick = async () => {
   const out = $("#rec-today-out"); const k = todayKey(); const d = state.days[k] || { meals: [], workouts: [] };
   const missed = missedSupps(k);
+  const bubble = $("#today-bubble"); setTodayFace("stern"); clearInterval(bubble._typer);
+  bubble.innerHTML = `<p>흠… 오늘 기록 보는 중이야 <span class="cursor"></span></p>`;
   const res = await ask(`${COACH}
 
 할 일: 오늘 하루를 평가하고 내일 계획을 짜줘.
@@ -879,12 +954,12 @@ ${statusLine(k)}
 지금 ${new Date().getHours()}시. 최근 3일:
 ${recentLog(3)}
 JSON만 답해 (모든 문장 반말): {"grade":"good 또는 ok 또는 bad","verdict":"오늘 한 줄 총평","coach":"오늘에 대한 코칭 4~6문장","supps":"영양제 리마인드 한두 문장 (다 먹었으면 짧은 칭찬)","tomorrow":{"food":["단백질 더 챙기기. 오늘 반도 못 채웠어."],"exercise":["유산소에 집중해. 걷기라도 30분은 해."],"rule":"내일 꼭 지킬 한 가지"}}`, $("#rec-today"), out);
-  if (!res) return;
-  const g = { good: ["잘했어", "var(--accent)"], ok: ["아쉬워", "var(--carb)"], bad: ["정신 차려", "var(--warn)"] }[res.grade] || ["오늘", "var(--muted)"];
+  if (!res) { bubble.innerHTML = `<p>지금은 기록을 못 보겠어. 아래 안내 보고 다시 눌러.</p>`; return; }
+  const g = { good: ["잘했어", "var(--pop)", "good"], ok: ["아쉬워", "var(--carb)", "stern"], bad: ["정신 차려", "var(--warn)", "bad"] }[res.grade] || ["오늘", "var(--muted)", "stern"];
   const tm = res.tomorrow || {};
+  setTodayFace(g[2]);
+  typeBubble(bubble, `<p class="verdict">${esc(res.verdict || "오늘 평가")}<span class="grade" style="background:${g[1]}">${g[0]}</span></p>${paras(res.coach)}`);
   out.innerHTML = `<div style="display:grid;gap:8px">
-    <div class="opt"><h3><span>${esc(res.verdict || "오늘 평가")}</span><span class="pill" style="color:${g[1]};border-color:${g[1]}">${g[0]}</span></h3></div>
-    ${coachBox(res.coach)}
     ${res.supps ? `<div class="tip"><b>영양제:</b> ${esc(res.supps)}</div>` : ""}
     <div class="opt"><h3>내일 식단 포인트</h3><ul style="margin:0;padding-left:20px">${list(tm.food)}</ul></div>
     <div class="opt"><h3>내일 운동 포인트</h3><ul style="margin:0;padding-left:20px">${list(tm.exercise)}</ul></div>
@@ -912,6 +987,7 @@ let tt; function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidd
 renderMealChips(); renderCoachChips();
 initStore();
 try { const v = localStorage.getItem(LS + "-tab"); if (v) switchView(v); } catch {}
+$("#today-face").innerHTML = coachSvg("stern"); $("#brand-face").innerHTML = coachSvg("stern");
 })();
 </script>
 </body>
