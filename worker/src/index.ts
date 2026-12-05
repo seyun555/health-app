@@ -1,6 +1,7 @@
 // 건강관리부 서버: Claude API 호출(웹 검색 포함)과 기록 저장을 맡는 Cloudflare Worker.
 // API 키와 앱 비밀번호는 코드에 넣지 않고 `wrangler secret put`으로 넣는다.
 import Anthropic from "@anthropic-ai/sdk";
+import { sendPush, type PushSubscriptionJSON, type VapidConfig } from "./push";
 
 export interface Env {
   DATA: KVNamespace;
@@ -8,6 +9,68 @@ export interface Env {
   APP_PASSWORD: string;
   ALLOWED_ORIGIN?: string; // 예: https://myname.github.io (쉼표로 여러 개)
   MODEL?: string; // 기본 claude-opus-5-5
+  VAPID_PRIVATE_JWK?: string; // 알림 서명용 비공개 키 (secret)
+  VAPID_PUBLIC?: string; // 알림 공개 키 (base64url)
+  VAPID_SUBJECT?: string; // 알림 보내는 쪽 연락처 (앱 주소)
+}
+
+interface ScheduleItem { time: string; text: string; on: boolean }
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+const KST_OFFSET_MIN = 9 * 60;
+
+function vapid(env: Env): VapidConfig | null {
+  if (!env.VAPID_PRIVATE_JWK || !env.VAPID_PUBLIC) return null;
+  return { privateJwk: env.VAPID_PRIVATE_JWK, publicKey: env.VAPID_PUBLIC, subject: env.VAPID_SUBJECT || "https://example.com" };
+}
+
+async function subKey(endpoint: string): Promise<string> {
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(endpoint)));
+  return "push:sub:" + [...h.slice(0, 16)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function listSubs(env: Env): Promise<{ key: string; sub: PushSubscriptionJSON }[]> {
+  const out: { key: string; sub: PushSubscriptionJSON }[] = [];
+  let cursor: string | undefined;
+  do {
+    const page = await env.DATA.list({ prefix: "push:sub:", cursor });
+    for (const k of page.keys) { const sub = await env.DATA.get<PushSubscriptionJSON>(k.name, "json"); if (sub) out.push({ key: k.name, sub }); }
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor);
+  return out;
+}
+
+/** 모든 기기에 알림을 보내고, 끝난 구독(404/410)은 지운다. */
+async function broadcast(env: Env, text: string): Promise<{ sent: number; failed: number }> {
+  const v = vapid(env); if (!v) return { sent: 0, failed: 0 };
+  let sent = 0, failed = 0;
+  for (const { key, sub } of await listSubs(env)) {
+    try {
+      const st = await sendPush(sub, { title: "건강관리부", body: text, url: "./" }, v);
+      if (st === 404 || st === 410) await env.DATA.delete(key);
+      if (st >= 200 && st < 300) sent++; else failed++;
+    } catch { failed++; }
+  }
+  return { sent, failed };
+}
+
+function parseSchedule(v: unknown): ScheduleItem[] | null {
+  if (!Array.isArray(v) || v.length > 12) return null;
+  const items: ScheduleItem[] = [];
+  for (const x of v) {
+    const time = (x as { time?: unknown })?.time, text = (x as { text?: unknown })?.text, on = (x as { on?: unknown })?.on;
+    if (typeof time !== "string" || !HHMM.test(time) || typeof text !== "string" || !text.trim() || text.length > 100) return null;
+    items.push({ time, text: text.trim(), on: on !== false });
+  }
+  return items.sort((a, b) => a.time.localeCompare(b.time));
+}
+
+/** 10분마다 불려서, 한국 시간으로 이번 10분 칸에 든 알림을 보낸다. */
+async function runSchedule(env: Env, now = Date.now()): Promise<void> {
+  const items = (await env.DATA.get<ScheduleItem[]>("push:schedule", "json")) ?? [];
+  const kst = new Date(now + KST_OFFSET_MIN * 60_000);
+  const slot = Math.floor((kst.getUTCHours() * 60 + kst.getUTCMinutes()) / 10);
+  const due = items.filter((i) => i.on && Math.floor((Number(i.time.slice(0, 2)) * 60 + Number(i.time.slice(3))) / 10) === slot);
+  for (const i of due) await broadcast(env, i.text);
 }
 
 const DOC_ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -160,6 +223,40 @@ export default {
       }
     }
 
+    if (url.pathname.startsWith("/api/push/")) {
+      const what = url.pathname.slice("/api/push/".length);
+      if (what === "key" && req.method === "GET") return json({ key: env.VAPID_PUBLIC || null }, 200, cors);
+      if (what === "subscribe" && req.method === "POST") {
+        let b: { subscription?: PushSubscriptionJSON };
+        try { b = (await req.json()) as typeof b; } catch { return json({ error: "bad_request", message: "JSON이 아니에요." }, 400, cors); }
+        const s = b.subscription;
+        if (!s || typeof s.endpoint !== "string" || !s.endpoint.startsWith("https://") || s.endpoint.length > 1000 || typeof s.keys?.p256dh !== "string" || typeof s.keys?.auth !== "string") {
+          return json({ error: "bad_request", message: "알림 구독 정보가 올바르지 않아요." }, 400, cors);
+        }
+        await env.DATA.put(await subKey(s.endpoint), JSON.stringify({ endpoint: s.endpoint, keys: { p256dh: s.keys.p256dh, auth: s.keys.auth } }));
+        return json({ ok: true }, 200, cors);
+      }
+      if (what === "unsubscribe" && req.method === "POST") {
+        let b: { endpoint?: unknown };
+        try { b = (await req.json()) as typeof b; } catch { return json({ error: "bad_request", message: "JSON이 아니에요." }, 400, cors); }
+        if (typeof b.endpoint === "string") await env.DATA.delete(await subKey(b.endpoint));
+        return json({ ok: true }, 200, cors);
+      }
+      if (what === "schedule" && req.method === "GET") return json({ items: (await env.DATA.get("push:schedule", "json")) ?? [] }, 200, cors);
+      if (what === "schedule" && req.method === "PUT") {
+        let b: { items?: unknown };
+        try { b = (await req.json()) as typeof b; } catch { return json({ error: "bad_request", message: "JSON이 아니에요." }, 400, cors); }
+        const items = parseSchedule(b.items);
+        if (!items) return json({ error: "bad_request", message: "알림 시간표가 올바르지 않아요 (최대 12개, 시간은 HH:MM, 내용 100자 이하)." }, 400, cors);
+        await env.DATA.put("push:schedule", JSON.stringify(items));
+        return json({ ok: true, items }, 200, cors);
+      }
+      if (what === "test" && req.method === "POST") {
+        if (!vapid(env)) return json({ error: "no_vapid", message: "서버에 알림 키가 아직 없어요." }, 500, cors);
+        return json(await broadcast(env, "알림 잘 와? 이제부터 시간 맞춰 부를게."), 200, cors);
+      }
+    }
+
     if (url.pathname === "/api/ai" && req.method === "POST") {
       let body: AiRequest;
       try { body = (await req.json()) as AiRequest; } catch { return json({ error: "bad_request", message: "JSON이 아니에요." }, 400, cors); }
@@ -168,5 +265,9 @@ export default {
     }
 
     return json({ error: "not_found" }, 404, cors);
+  },
+
+  async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(runSchedule(env, event.scheduledTime));
   },
 } satisfies ExportedHandler<Env>;

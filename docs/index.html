@@ -6,15 +6,16 @@
 <title>건강관리부</title>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="건강관리부">
-<meta name="theme-color" content="#f3f2ec">
+<meta name="theme-color" content="#ffffff">
 <style>
 /* Pixel look: black-and-white paper, 2px black borders, hard block shadows, square corners.
    Colour is used only for meaning: blue = progress/done, yellow/blue/red = carb/protein/fat, red = over/warning. */
 @import url("https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css");
 :root {
-  --bg: #f3f2ec; --surface: #ffffff; --line: #111111; --grid: #d6d5cf; --fg: #111111; --muted: #6a6a66;
+  --bg: #ffffff; --surface: #ffffff; --line: #111111; --grid: #d6d5cf; --fg: #111111; --muted: #6a6a66;
   --accent: #111111; --on-accent: #ffffff; --pop: #2f6bff; --pop-soft: #e3ebff;
   --carb: #f2b705; --protein: #2f6bff; --fat: #e5484d; --warn: #e5484d;
   --font-body: Galmuri11, -apple-system, "Apple SD Gothic Neo", system-ui, sans-serif;
@@ -38,7 +39,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 14px 10px; display: grid; gap: 10px }
 .brand { display: flex; align-items: center; justify-content: space-between; gap: 12px }
 .brand h1 { font-size: 20px; margin: 0; font-weight: 700; display: flex; align-items: center; gap: 8px; letter-spacing: 0 }
-.brand h1 svg { width: 24px; height: 24px }
+.brand h1 svg { width: 28px; height: 28px }
 .brand .date { color: var(--muted); font-size: 12px }
 nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; background: var(--surface); border: var(--px) solid var(--line); box-shadow: var(--shadow-sm) }
 nav button { border: 0; border-right: var(--px) solid var(--line); background: none; color: var(--fg); font: inherit; font-size: 13px; padding: 8px 0; cursor: pointer }
@@ -130,7 +131,7 @@ textarea { resize: vertical; min-height: 64px }
 /* coach: pixel face + speech bubble */
 .coach-row { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: start }
 .coach-row.small { grid-template-columns: 44px 1fr; gap: 10px }
-.coach-face { width: 64px; height: 64px; border: var(--px) solid var(--line); background: var(--bg); display: grid; place-items: end center; overflow: hidden }
+.coach-face { width: 64px; height: 64px; display: grid; place-items: end center; overflow: hidden }
 .coach-row.small .coach-face { width: 44px; height: 44px }
 .coach-face svg { width: 100%; height: 100% }
 .coach-face.bad { animation: shake .4s steps(4) 2 }
@@ -146,6 +147,16 @@ textarea { resize: vertical; min-height: 64px }
 .bubble.typing::after { content: none }
 .bubble .cursor { display: inline-block; width: 7px; height: 13px; background: var(--fg); vertical-align: -2px; animation: blink 1s steps(1) infinite }
 @keyframes blink { 50% { opacity: 0 } }
+.orders { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; counter-reset: o }
+.orders li { counter-increment: o; display: grid; grid-template-columns: 20px 1fr; gap: 0 6px }
+.orders li::before { content: counter(o); grid-row: span 2; width: 18px; height: 18px; background: var(--accent); color: var(--on-accent); font-size: 11px; font-weight: 700; display: grid; place-content: center; margin-top: 2px }
+.orders b { font-size: 14px }
+.orders span { font-size: 12px; color: var(--muted); line-height: 1.5 }
+.push-row { display: grid; grid-template-columns: 118px 1fr auto auto; gap: 6px; align-items: center; padding: 6px }
+.push-row input[type="time"] { padding: 6px; font-size: 14px }
+.push-row input[type="text"] { padding: 6px 8px; font-size: 14px }
+.push-row .tog { display: flex; align-items: center; gap: 3px; font-size: 11px; color: var(--muted) }
+.push-row .tog input { width: 16px; height: 16px; box-shadow: none; padding: 0; margin: 0; accent-color: var(--pop) }
 .grade { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 6px; border: var(--px) solid var(--line); margin-left: 6px; vertical-align: 2px; color: #fff }
 
 /* recommendations */
@@ -208,6 +219,11 @@ ol.routine .prev { font-size: 11px; color: var(--pop) }
 
   <!-- TODAY -->
   <section class="view" id="view-today">
+    <div class="card" id="focus-card">
+      <h2>오늘의 지령 <small><span id="focus-sub"></span><button class="linkbtn" id="focus-again" hidden>다시 받기</button></small></h2>
+      <div class="coach-row small"><div class="coach-face" id="focus-face"></div><div class="bubble" id="focus-bubble"></div></div>
+    </div>
+
     <div class="card">
       <div class="summary">
         <div class="kcalbox">
@@ -240,7 +256,7 @@ ol.routine .prev { font-size: 11px; color: var(--pop) }
       <div class="chips" id="meal-chips"></div>
       <div class="timerow"><label for="meal-time">먹은 시간 <span style="font-size:11.5px">(비우면 지금)</span></label><input id="meal-time" type="time"><button class="now" type="button" data-now="meal-time">지금</button></div>
       <textarea id="meal-text" placeholder="예: 제육볶음 정식 한 그릇이랑 콜라 한 캔"></textarea>
-      <div class="actions"><button class="btn ghost" data-reg="">제품 등록</button><button class="btn" id="meal-analyze">AI 분석</button></div>
+      <div class="actions"><button class="btn ghost" data-reg="">제품 등록</button><button class="btn" id="meal-analyze">피드백 받기</button></div>
       <div id="meal-preview" hidden></div>
       <div class="fastline" id="fast-line" hidden></div>
       <div class="entries" id="meal-list"></div>
@@ -250,7 +266,7 @@ ol.routine .prev { font-size: 11px; color: var(--pop) }
       <h2>운동 기록 <small>무게·횟수·세트까지 적으면 다음 루틴에 반영돼요</small></h2>
       <textarea id="ex-text" placeholder="예: 스쿼트 40kg 10회 3세트, 랫풀다운 30kg 12회 3세트, 러닝머신 6.5km/h 20분"></textarea>
       <div class="timerow"><label for="ex-time">운동 시작 시간 <span style="font-size:11.5px">(비우면 지금)</span></label><input id="ex-time" type="time"><button class="now" type="button" data-now="ex-time">지금</button></div>
-      <div class="actions"><button class="btn" id="ex-analyze">AI 분석</button></div>
+      <div class="actions"><button class="btn" id="ex-analyze">피드백 받기</button></div>
       <div id="ex-preview" hidden></div>
       <div class="entries" id="ex-list"></div>
     </div>
@@ -330,6 +346,16 @@ ol.routine .prev { font-size: 11px; color: var(--pop) }
       <label class="muted" style="display:grid;gap:4px;font-size:13px">앱 비밀번호<input id="srv-pass" type="password" autocomplete="current-password"></label>
       <div class="status" id="srv-st"></div>
       <div class="actions"><button class="btn ghost" id="srv-off">연결 끊기</button><button class="btn" id="srv-save">연결</button></div>
+    </div>
+
+    <div class="card" id="push-card">
+      <h2>알림 <small id="push-state"></small></h2>
+      <div class="status" id="push-note"></div>
+      <div class="actions"><button class="btn ghost" id="push-test" hidden>테스트 알림</button><button class="btn" id="push-on">알림 켜기</button></div>
+      <div class="label">알림 시간표 · 한국 시간, 10분 단위로 보내요</div>
+      <div class="entries" id="push-list"></div>
+      <div class="status" id="push-st"></div>
+      <div class="actions"><button class="btn ghost" id="push-add">+ 추가</button><button class="btn" id="push-save">시간표 저장</button></div>
     </div>
 
     <div class="card" id="supp-card">
@@ -445,7 +471,7 @@ function day(k = todayKey()) { return state.days[k] ||= { meals: [], workouts: [
 
 function applyDocs(docs) {
   const days = {}; let profile = null; let products = [];
-  docs.forEach(({ id, data: v }) => { if (!v || typeof v !== "object") return; if (id === "profile") profile = v; else if (id === "products") products = Array.isArray(v.items) ? v.items : []; else if (v.date) days[v.date] = { meals: v.meals || [], workouts: v.workouts || [], weight: v.weight ?? null, supps: v.supps || {} }; });
+  docs.forEach(({ id, data: v }) => { if (!v || typeof v !== "object") return; if (id === "profile") profile = v; else if (id === "products") products = Array.isArray(v.items) ? v.items : []; else if (v.date) days[v.date] = { meals: v.meals || [], workouts: v.workouts || [], weight: v.weight ?? null, supps: v.supps || {}, ...(v.focus ? { focus: v.focus } : {}) }; });
   return { profile, days, products };
 }
 let loading = false;
@@ -474,8 +500,9 @@ async function initStore() {
   lsLoad(); renderAll();
   if (!serverCfg()) { showBanner(); noProfileCheck(); return; }
   await loadRemote(true);
+  loadFocus();
 }
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") loadRemote(); });
+document.addEventListener("visibilitychange", async () => { if (document.visibilityState === "visible") { await loadRemote(); loadFocus(); } });
 function noProfileCheck() { if (!state.profile) switchView("settings"); }
 function showBanner() { const b = $("#storage-banner"); b.textContent = "아직 서버에 연결하지 않아서 기록이 이 기기에만 저장되고 AI 기능을 쓸 수 없어요. '내 정보 → 서버 연결'에서 연결해 주세요."; b.hidden = !!serverCfg() ? true : false; }
 
@@ -506,7 +533,7 @@ function totals(k = todayKey()) {
 }
 
 /* ---------- render ---------- */
-function renderAll() { renderToday(); renderProgress(); renderSettings(); renderProducts(); renderServer(); renderSuppList(); }
+function renderAll() { renderFocus(); renderToday(); renderProgress(); renderSettings(); renderProducts(); renderServer(); renderSuppList(); renderPush(); }
 function renderToday() {
   const now = new Date();
   $("#today-label").textContent = `${now.getMonth() + 1}월 ${now.getDate()}일 ${"일월화수목금토"[now.getDay()]}요일`;
@@ -530,7 +557,7 @@ function renderToday() {
   const ft = fastFacts(todayKey()); const fl = $("#fast-line");
   fl.hidden = !ft.overnight && !ft.current;
   fl.innerHTML = [ft.overnight ? `밤사이 공복 <b>${fmtH(ft.overnight)}</b>` : "", ft.current ? `지금 공복 <b>${fmtH(ft.current)}</b>째` : "", ft.fasted.length ? `공복 운동 <b>${ft.fasted.length}회</b>` : ""].filter(Boolean).map((x) => `<span>${x}</span>`).join("");
-  $("#meal-list").innerHTML = d.meals.length ? byTime(d.meals).map((m) => `<div class="entry"><div class="what"><span class="tm">${esc(timeOf(m))}</span><span class="tag">${esc(m.type)}</span>${esc(m.text)}</div><div class="kcal">${r0(m.kcal)} kcal</div><div class="meta"><span class="mc">탄 <span class="c">${r0(m.carb)}</span> · 단 <span class="p">${r0(m.protein)}</span> · 지 <span class="f">${r0(m.fat)}</span>g</span><button class="del" data-del-meal="${m.id}">삭제</button></div></div>`).join("") : `<div class="empty">아직 기록한 식사가 없어요. 위에 먹은 음식을 적고 AI 분석을 눌러보세요.</div>`;
+  $("#meal-list").innerHTML = d.meals.length ? byTime(d.meals).map((m) => `<div class="entry"><div class="what"><span class="tm">${esc(timeOf(m))}</span><span class="tag">${esc(m.type)}</span>${esc(m.text)}</div><div class="kcal">${r0(m.kcal)} kcal</div><div class="meta"><span class="mc">탄 <span class="c">${r0(m.carb)}</span> · 단 <span class="p">${r0(m.protein)}</span> · 지 <span class="f">${r0(m.fat)}</span>g</span><button class="del" data-del-meal="${m.id}">삭제</button></div></div>`).join("") : `<div class="empty">아직 기록한 식사가 없어요. 위에 먹은 음식을 적고 피드백 받기를 눌러보세요.</div>`;
   $("#ex-list").innerHTML = d.workouts.length ? byTime(d.workouts).map((w) => `<div class="entry"><div class="what"><span class="tm">${esc(timeOf(w))}</span>${esc(w.text)}${ft.fasted.includes(w) ? ` <span class="badge mine">공복</span>` : ""}</div><div class="kcal">−${r0(w.kcal)} kcal</div><div class="meta"><span>${esc(w.summary || "")}${w.minutes ? ` · ${r0(w.minutes)}분` : ""}</span><button class="del" data-del-ex="${w.id}">삭제</button></div></div>`).join("") : `<div class="empty">오늘 운동 기록이 없어요.</div>`;
   const w = d.weight; $("#w-input").placeholder = w ? `${w} kg (저장됨)` : `kg`;
   $("#weight-hint").textContent = w ? `오늘 ${w}kg 기록됨` : "아침 공복에 재면 가장 정확해요";
@@ -655,8 +682,81 @@ $("#srv-save").onclick = async () => {
   catch (e) { try { prev ? localStorage.setItem(SRV, prev) : localStorage.removeItem(SRV); } catch {} st.className = "status err"; st.textContent = e?.code === "unauthorized" ? "비밀번호가 맞지 않아요." : (e?.message || "연결하지 못했어요."); renderServer(); return; }
   $("#srv-pass").value = ""; st.textContent = "연결했어요. 기록을 불러오는 중…";
   showBanner(); $("#pr-photo-wrap").hidden = false; $("#pr-photo-note").hidden = true; await loadRemote(true); renderServer(); st.textContent = "연결했어요.";
+  pushLoaded = false; renderPush(); loadFocus();
 };
 $("#srv-off").onclick = () => { try { localStorage.removeItem(SRV); } catch {} renderServer(); showBanner(); $("#srv-st").textContent = "연결을 끊었어요. 이 기기에 있는 기록은 그대로 남아 있어요."; };
+
+
+/* push notifications */
+let pushItems = [], pushLoaded = false;
+const pushSupported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
+const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+function b64ToU8(s) { const b = atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)); return Uint8Array.from(b, (c) => c.charCodeAt(0)); }
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+async function currentSub() { if (!pushSupported()) return null; const reg = await navigator.serviceWorker.ready; return reg.pushManager.getSubscription(); }
+async function renderPush() {
+  const st = $("#push-state"), note = $("#push-note"), on = $("#push-on"), test = $("#push-test");
+  if (document.querySelector("[data-push-row]")) pushItems = readPushRows(); // 저장 안 한 수정은 지키기
+  renderPushList();
+  if (!serverCfg()) { st.textContent = ""; note.textContent = "서버를 먼저 연결해야 알림을 쓸 수 있어요."; on.hidden = true; test.hidden = true; return; }
+  if (!pushLoaded) loadPushSchedule();
+  if (!pushSupported()) {
+    on.hidden = true; test.hidden = true; st.textContent = "";
+    note.textContent = isIOS() && !isStandalone() ? "아이폰은 Safari에서 공유 → 홈 화면에 추가로 만든 아이콘으로 열어야 알림을 켤 수 있어요." : "이 브라우저는 알림을 지원하지 않아요.";
+    return;
+  }
+  on.hidden = false;
+  const sub = await currentSub().catch(() => null);
+  const denied = Notification.permission === "denied";
+  st.textContent = sub ? "켜짐" : "꺼짐"; st.style.color = sub ? "var(--pop)" : "var(--muted)";
+  on.textContent = sub ? "알림 끄기" : "알림 켜기"; on.className = sub ? "btn ghost" : "btn"; test.hidden = !sub;
+  note.textContent = denied ? "알림이 차단돼 있어요. 아이폰 설정 → 알림 → 건강관리부에서 허용해 주세요." : sub ? "이 기기로 알림이 와요." : "알림 켜기를 누르고 허용을 눌러주세요.";
+}
+$("#push-on").onclick = async () => {
+  const note = $("#push-note");
+  const existing = await currentSub().catch(() => null);
+  if (existing) {
+    try { await api("/api/push/unsubscribe", { method: "POST", body: JSON.stringify({ endpoint: existing.endpoint }) }); } catch {}
+    await existing.unsubscribe().catch(() => {}); renderPush(); return;
+  }
+  // 아이폰은 누른 직후에 바로 권한을 물어봐야 창이 뜬다.
+  const perm = await Notification.requestPermission();
+  if (perm !== "granted") { renderPush(); return; }
+  note.textContent = "알림을 켜는 중…";
+  try {
+    const { key } = await api("/api/push/key");
+    if (!key) throw { message: "서버에 알림 키가 아직 없어요." };
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(key) });
+    await api("/api/push/subscribe", { method: "POST", body: JSON.stringify({ subscription: sub.toJSON() }) });
+    toast("알림을 켰어요.");
+  } catch (e) { note.textContent = "알림을 켜지 못했어요: " + (e?.message || e?.code || e); return; }
+  renderPush();
+};
+$("#push-test").onclick = async () => {
+  const note = $("#push-note"); note.textContent = "보내는 중…";
+  try { const r = await api("/api/push/test", { method: "POST" }); note.textContent = r.sent ? `${r.sent}대 기기로 보냈어요. 몇 초 안에 와요.` : "보낼 기기를 찾지 못했어요. 알림을 껐다가 다시 켜 주세요."; }
+  catch (e) { note.textContent = "보내지 못했어요: " + (e?.message || e?.code || ""); }
+};
+async function loadPushSchedule() {
+  pushLoaded = true;
+  try { const r = await api("/api/push/schedule"); pushItems = Array.isArray(r.items) ? r.items : []; } catch { pushLoaded = false; }
+  renderPushList();
+}
+function renderPushList() {
+  $("#push-list").innerHTML = pushItems.length ? pushItems.map((i, n) => `<div class="entry push-row" data-push-row="${n}"><input type="time" value="${esc(i.time)}" aria-label="시간"><input type="text" value="${esc(i.text)}" maxlength="100" aria-label="알림 내용"><label class="tog"><input type="checkbox" ${i.on !== false ? "checked" : ""}>켬</label><button class="del" data-push-del="${n}" style="border:0;background:none;color:var(--muted);font:inherit;font-size:11px;cursor:pointer">삭제</button></div>`).join("") : `<div class="empty">아직 알림이 없어요. + 추가를 눌러 시간과 내용을 적어요.</div>`;
+}
+function readPushRows() { return [...document.querySelectorAll("[data-push-row]")].map((r) => { const [t, x, c] = r.querySelectorAll("input"); return { time: t.value, text: x.value.trim(), on: c.checked }; }); }
+$("#push-add").onclick = () => { pushItems = [...readPushRows(), { time: "12:00", text: "", on: true }]; renderPushList(); const rows = document.querySelectorAll("[data-push-row] input[type=text]"); rows[rows.length - 1]?.focus(); };
+document.addEventListener("click", (e) => { const n = e.target.dataset?.pushDel; if (n === undefined) return; const rows = readPushRows(); rows.splice(+n, 1); pushItems = rows; renderPushList(); });
+$("#push-save").onclick = async () => {
+  const st = $("#push-st"); const items = readPushRows().filter((i) => i.text);
+  if (items.some((i) => !/^\d{2}:\d{2}$/.test(i.time))) { st.className = "status err"; st.textContent = "시간을 모두 넣어주세요."; return; }
+  st.className = "status"; st.textContent = "저장하는 중…";
+  try { const r = await api("/api/push/schedule", { method: "PUT", body: JSON.stringify({ items }) }); pushItems = r.items; renderPushList(); st.textContent = "저장했어요."; }
+  catch (e) { st.className = "status err"; st.textContent = "저장하지 못했어요: " + (e?.message || e?.code || ""); }
+};
 
 /* supplements list */
 function renderSuppList() {
@@ -808,6 +908,52 @@ $("#w-save").onclick = () => {
   const k = todayKey(); day(k).weight = r1(v); $("#w-input").value = ""; saveDay(k); renderAll(); toast(`${r1(v)}kg 저장했어요`);
 };
 
+
+/* today's orders: built once a day from yesterday's log */
+let focusBusy = false;
+function renderFocus() {
+  const k = todayKey(), f = state.days[k]?.focus, b = $("#focus-bubble"), yk = prevKey(k);
+  $("#focus-face").innerHTML = coachSvg("stern");
+  $("#focus-again").hidden = !serverCfg() || focusBusy;
+  $("#focus-sub").textContent = f ? `어제(${+yk.slice(5, 7)}/${+yk.slice(8)}) 기록 기준 ` : "";
+  if (focusBusy) { b.innerHTML = `<p>어제 기록 보는 중이야 <span class="cursor"></span></p>`; return; }
+  if (f?.items?.length) {
+    b.innerHTML = `${f.line ? `<p class="verdict">${esc(f.line)}</p>` : ""}<ol class="orders">${f.items.map((i) => `<li><b>${esc(i.text)}</b>${i.why ? `<span>${esc(i.why)}</span>` : ""}</li>`).join("")}</ol>`;
+    return;
+  }
+  b.innerHTML = serverCfg() ? `<p>아직 오늘 지령이 없어. <b>다시 받기</b>를 눌러.</p>` : `<p>서버를 연결하면 매일 어제 기록을 보고 오늘 집중할 걸 알려줄게.</p>`;
+}
+async function loadFocus(force = false) {
+  const k = todayKey();
+  if (!serverCfg() || !state.profile || focusBusy) return;
+  if (!force && state.days[k]?.focus) return;
+  const yk = prevKey(k);
+  if (recentLog(3) === "기록 없음") {
+    day(k).focus = { items: [{ text: "먹은 건 전부 기록해", why: "최근 기록이 없어서 아무것도 봐줄 수가 없어." }, { text: "몸무게부터 재", why: "아침 공복에 재고 바로 적어." }], line: "기록이 곧 실력이야.", basis: yk, at: Date.now() };
+    saveDay(k); renderFocus(); return;
+  }
+  focusBusy = true; renderFocus();
+  try {
+    const sample = await getSample();
+    const res = await sample.json(`${COACH}
+
+할 일: 어제(${yk}) 기록을 바탕으로 오늘 하루 집중하거나 주의할 점 2~3개를 짧은 지령으로 줘.
+어제 부족했던 것(예: 단백질 부족, 물·채소 부족), 과했던 것(예: 밀가루·정제 탄수화물, 야식, 단 음료, 과식), 운동 공백, 영양제·약 누락, 식사 시간 문제 가운데 실제 기록에서 드러난 것만 골라. 어제 잘한 게 있으면 "오늘도 유지해" 지령 하나로 넣어도 돼.
+각 지령 text는 15자 안팎의 명령형 반말 (예: "밀가루 탄수화물 줄여", "단백질 30g 더 먹어", "저녁은 8시 전에 끝내"). why는 어제 기록에서 나온 근거를 숫자와 함께 반말 한 문장으로.
+어제 기록이 아예 없으면 첫 지령으로 "오늘은 빠짐없이 기록해"를 넣고 최근 기록으로 나머지를 정해.
+${profileLine()}
+어제 상태 (아래 "오늘"은 어제를 뜻해): ${statusLine(yk)}
+어제 안 먹은 영양제·약: ${missedSupps(yk).join(", ") || "없음"}
+최근 3일:
+${recentLog(3)}
+JSON만 답해: {"line":"오늘을 여는 한마디 (반말, 짧게)","items":[{"text":"밀가루 탄수화물 줄여","why":"어제 빵이랑 라면으로 탄수 190g, 목표보다 40g 넘었어."}]}`, { cache: false });
+    const items = (Array.isArray(res.items) ? res.items : []).slice(0, 3).map((i) => ({ text: String(i.text || "").slice(0, 40), why: String(i.why || "").slice(0, 120) })).filter((i) => i.text);
+    if (items.length) { day(k).focus = { items, line: String(res.line || "").slice(0, 80), basis: yk, at: Date.now() }; saveDay(k); }
+  } catch (e) { toast("오늘의 지령을 받지 못했어요: " + aiError(e)); }
+  finally { focusBusy = false; renderFocus(); }
+}
+$("#focus-again").onclick = () => loadFocus(true);
+
 /* coach */
 const PLACES = ["집", "헬스장", "야외"], TIMES = [15, 30, 45, 60];
 function renderCoachChips() {
@@ -843,24 +989,20 @@ function timingLine(k) {
   return out.join(" ");
 }
 function missedSupps(k = todayKey()) { const s = state.days[k]?.supps || {}; return supps().filter(([id]) => !s[id]).map(([, n]) => n); }
-/* pixel coach: 16×16 sprite drawn from text rows; mood changes brows, cheeks and mouth */
-const SPRITE_COLORS = { K: "#111111", H: "#c99a5b", S: "#f3c9a0", G: "#66753a", W: "#ffffff", R: "#e5484d" };
-const SPRITE_BASE = [
-  "......KKKK......", ".....KHHHHK.....", "....KHHKKHHK....", "....KHHHHHHK....",
-  "...KKKKKKKKKK...", ".KKHHHHHHHHHHKK.", "KHHHHHHHHHHHHHHK", ".KKKKKKKKKKKKKK.",
-  "...KSSSSSSSSK...", "...KSKKSSKKSK...", "..KSSSKSSKSSSK..", "...KSSSSSSSSK...",
-  "...KSSKKKKSSK...", "....KSSSSSSK....", ".....KKKKKK.....", "..GGGGKWWKGGGG..",
-];
+/* pixel coach: 24×24 drill instructor in a white 교관 helmet pulled over the eyes; mood changes cheeks and mouth */
+const SPRITE_COLORS = { K: "#111111", W: "#ffffff", w: "#d4d4d4", R: "#e03131", G: "#2f9e44", S: "#f3c9a0", s: "#d39a6a", C: "#6b7556", c: "#9aa27e", D: "#3d4535" };
+const SPRITE_BASE = ["........KKKKKKKK........", "......KKWWWWWWWWKK......", ".....KWWWWWWWWWWWwK.....", "....KWWWWWWWWWWWWWwK....", "...KGWRRRRRWRRRWRWWGK...", "..KGRWWWWWRWWWRRRWWRGK..", "..KGRWWWWWRWWWRWRWWRGK..", "KKKGRWWRWRWWRRRRRWWRGKKK", "KWWGRWWRWRWWRWWWWWWRGWWK", "KWWGRWRRRRRWRRRRRWWRGWWK", "KWwGRWWWWWWWWWWWWWWRGwWK", "KWWKKKKKKKKKKKKKKKKKKWWK", "KWW...KssssssssssK...WWK", "KKK...KSSSSssSSSSK...KKK", "......KSSSSSSSSSSK......", ".......KSSSSSSSSK.......", "........KSSSSSSK........", ".........KKKKKK.........", ".........KSSSSK.........", "......KcCCCCDCCcCK......", "...KcCCCCCDCCCCCcCCCK...", "KDCRRRRCCcCCCCCCCccCCDCK", "KCcCCCCCCCcCCCCDCCCCcCCK", "KCDCCCccCCCCCcCCCCCDCCCK"];
+SPRITE_BASE[15] = ".......KSSKKKKSSK.......";
 const SPRITE_MOOD = {
   stern: {},
-  good: { 12: "...KSKSSSSKSK...", 13: "....KSKKKKSK...." },
-  bad: { 9: "...KKKSSSSKKK...", 11: "...KRSSSSSSRK...", 12: "...KSSKRRKSSK...", 13: "....KSSKKSSK...." },
+  good: { 15: ".......KSKSSSSKSK.......", 16: "........KSKKKKSK........" },
+  bad: { 14: "......KRSSSSSSSSRK......", 15: ".......KSSKKKKSSK.......", 16: "........KSKRRKSK........" },
 };
 function coachSvg(mood = "stern") {
   const rows = SPRITE_BASE.map((r, i) => SPRITE_MOOD[mood]?.[i] || r);
   let rects = "";
   rows.forEach((r, y) => [...r].forEach((c, x) => { if (SPRITE_COLORS[c]) rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="${SPRITE_COLORS[c]}"/>`; }));
-  return `<svg class="px" viewBox="0 0 16 16" role="img" aria-label="코치">${rects}</svg>`;
+  return `<svg class="px" viewBox="0 0 24 24" role="img" aria-label="코치">${rects}</svg>`;
 }
 const paras = (text) => String(text || "").split(/\n+/).map((t) => t.trim()).filter(Boolean).map((t) => `<p>${esc(t)}</p>`).join("");
 const coachBox = (text, mood = "stern") => text ? `<div class="coach-row small"><div class="coach-face">${coachSvg(mood)}</div><div class="bubble">${paras(text)}</div></div>` : "";

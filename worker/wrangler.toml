@@ -12,3 +12,10 @@ id = "8ddea901b4184580ae8f2d2157cd5fcd"
 ALLOWED_ORIGIN = "https://seyun555.github.io"
 # 사용할 Claude 모델. 비용을 줄이려면 "claude-sonnet-5-5"로 바꾸세요.
 MODEL = "claude-opus-5-5"
+# 알림 공개 키 (비공개 키는 `wrangler secret put VAPID_PRIVATE_JWK`로 넣음)
+VAPID_PUBLIC = "BOv01mHwj3qm0ovsJmnI2rxov_dBlCZDMIggxDEGjMn_qQucFM3gZJYTQ3a7fqBQcaD0aBc5ciC9pRYeKr0bfVY"
+VAPID_SUBJECT = "https://seyun555.github.io/health-app/"
+
+# 10분마다 알림 시간표를 확인한다 (한국 시간 기준으로 계산).
+[triggers]
+crons = ["*/10 * * * *"]
