@@ -21,7 +21,7 @@
   --font-body: Galmuri11, -apple-system, "Apple SD Gothic Neo", system-ui, sans-serif;
   --font-num: Galmuri11, -apple-system, "Apple SD Gothic Neo", system-ui, sans-serif;
   --font-input: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", system-ui, sans-serif;
-  --px: 2px; --shadow: 4px 4px 0 var(--line); --shadow-sm: 2px 2px 0 var(--line);
+  --px: 2px; --shadow: none; --shadow-sm: none;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #121212; --surface: #1c1c1c; --line: #eeeeea; --grid: #3a3a38; --fg: #eeeeea; --muted: #9a9a94;
@@ -46,8 +46,9 @@ nav button { border: 0; border-right: var(--px) solid var(--line); background: n
 nav button:last-child { border-right: 0 }
 nav button[aria-selected="true"] { background: var(--accent); color: var(--on-accent); font-weight: 700 }
 button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: var(--px) dashed var(--pop); outline-offset: 3px }
-section.view { display: grid; gap: 18px; padding-top: 8px }
-.card { background: var(--surface); border: var(--px) solid var(--line); box-shadow: var(--shadow); padding: 14px; display: grid; gap: 12px; min-width: 0 }
+section.view { display: grid; gap: 30px; padding-top: 10px }
+.card { background: var(--surface); padding: 4px 0; display: grid; gap: 12px; min-width: 0 }
+#focus-card { border: var(--px) solid var(--line); padding: 14px }
 .card h2 { font-size: 15px; margin: 0; display: flex; justify-content: flex-start; align-items: baseline; gap: 8px; font-weight: 700 }
 .card h2::before { content: ""; width: 8px; height: 8px; background: var(--fg); flex: none; align-self: center; margin-right: -2px }
 .card h2 small { margin-left: auto; color: var(--muted); font-weight: 400; font-size: 11px; text-align: right }
@@ -75,14 +76,14 @@ section.view { display: grid; gap: 18px; padding-top: 8px }
 .bar::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 8px, var(--surface) 8px 10px) }
 
 /* inputs */
-textarea, input, select { font: inherit; font-family: var(--font-input); font-size: 15px; color: var(--fg); background: var(--surface); border: var(--px) solid var(--line); border-radius: 0; padding: 9px 11px; width: 100%; min-width: 0; box-shadow: inset 2px 2px 0 var(--grid) }
+textarea, input, select { font: inherit; font-family: var(--font-input); font-size: 15px; color: var(--fg); background: var(--surface); border: var(--px) solid var(--line); border-radius: 0; padding: 9px 11px; width: 100%; min-width: 0; box-shadow: none }
 select { -webkit-appearance: none; appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--fg) 50%), linear-gradient(135deg, var(--fg) 50%, transparent 50%); background-position: calc(100% - 15px) 55%, calc(100% - 10px) 55%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 28px }
 textarea { resize: vertical; min-height: 64px }
 .chips { display: flex; flex-wrap: wrap; gap: 6px }
 .chip { border: var(--px) solid var(--line); background: var(--surface); color: var(--fg); font: inherit; font-size: 12px; padding: 4px 10px; cursor: pointer; box-shadow: var(--shadow-sm) }
-.chip[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); box-shadow: none; transform: translate(2px, 2px) }
+.chip[aria-pressed="true"] { background: var(--accent); color: var(--on-accent) }
 .btn { border: var(--px) solid var(--line); background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 700; font-size: 13px; padding: 9px 14px; cursor: pointer; box-shadow: var(--shadow-sm) }
-.btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: none }
+.btn:active:not(:disabled) { opacity: .75 }
 .btn.ghost { background: var(--surface); color: var(--fg) }
 .btn:disabled { opacity: .5; cursor: default }
 .btn.big-btn { width: 100%; padding: 12px; font-size: 14px }
@@ -240,13 +241,6 @@ ol.routine .prev { font-size: 11px; color: var(--pop) }
     </div>
 
     <div class="card">
-      <h2>오늘 피드백 <small>하루 마무리할 때 눌러</small></h2>
-      <div class="coach-row"><div><div class="coach-face" id="today-face"></div><div class="coach-name">교관</div></div><div class="bubble" id="today-bubble"><p>오늘 먹은 거, 운동한 거 다 적었어? 다 적었으면 아래 버튼 눌러. 냉정하게 봐줄게.</p></div></div>
-      <button class="btn big-btn" id="rec-today">오늘 피드백 받기</button>
-      <div id="rec-today-out"></div>
-    </div>
-
-    <div class="card">
       <h2>영양제 루틴 <small id="supp-count"></small></h2>
       <div class="supps" id="supps"></div>
     </div>
@@ -274,6 +268,13 @@ ol.routine .prev { font-size: 11px; color: var(--pop) }
     <div class="card">
       <h2>오늘 몸무게 <small id="weight-hint"></small></h2>
       <div class="inline"><input id="w-input" type="number" step="0.1" inputmode="decimal" placeholder="kg"><button class="btn" id="w-save">저장</button></div>
+    </div>
+
+    <div class="card">
+      <h2>오늘 피드백 <small>하루 마무리할 때 눌러</small></h2>
+      <div class="coach-row"><div><div class="coach-face" id="today-face"></div><div class="coach-name" id="today-face-name">어제의 나</div></div><div class="bubble" id="today-bubble"><p>오늘 먹은 거, 운동한 거 다 적었어? 다 적었으면 아래 버튼 눌러. 냉정하게 봐줄게.</p></div></div>
+      <button class="btn big-btn" id="rec-today">오늘 피드백 받기</button>
+      <div id="rec-today-out"></div>
     </div>
   </section>
 
@@ -910,10 +911,12 @@ $("#w-save").onclick = () => {
 
 
 /* today's orders: built once a day from yesterday's log */
-let focusBusy = false;
+let focusBusy = false, todayGraded = false;
 function renderFocus() {
   const k = todayKey(), f = state.days[k]?.focus, b = $("#focus-bubble"), yk = prevKey(k);
-  $("#focus-face").innerHTML = coachSvg("stern");
+  const ym = yesterdayMood();
+  $("#focus-face").innerHTML = emojiSvg(ym); $("#brand-face").innerHTML = emojiSvg(ym);
+  if (!todayGraded) { $("#today-face").innerHTML = emojiSvg(ym); $("#today-face-name").textContent = `어제: ${MOOD_LABEL[ym]}`; }
   $("#focus-again").hidden = !serverCfg() || focusBusy;
   $("#focus-sub").textContent = f ? `어제(${+yk.slice(5, 7)}/${+yk.slice(8)}) 기록 기준 ` : "";
   if (focusBusy) { b.innerHTML = `<p>어제 기록 보는 중이야 <span class="cursor"></span></p>`; return; }
@@ -989,21 +992,54 @@ function timingLine(k) {
   return out.join(" ");
 }
 function missedSupps(k = todayKey()) { const s = state.days[k]?.supps || {}; return supps().filter(([id]) => !s[id]).map(([, n]) => n); }
-/* pixel coach: 24×24 drill instructor in a white 교관 helmet pulled over the eyes; mood changes cheeks and mouth */
-const SPRITE_COLORS = { K: "#111111", W: "#ffffff", w: "#d4d4d4", R: "#e03131", G: "#2f9e44", S: "#f3c9a0", s: "#d39a6a", C: "#6b7556", c: "#9aa27e", D: "#3d4535" };
-const SPRITE_BASE = ["........KKKKKKKK........", "......KKWWWWWWWWKK......", ".....KWWWWWWWWWWWwK.....", "....KWWWWWWWWWWWWWwK....", "...KGWRRRRRWRRRWRWWGK...", "..KGRWWWWWRWWWRRRWWRGK..", "..KGRWWWWWRWWWRWRWWRGK..", "KKKGRWWRWRWWRRRRRWWRGKKK", "KWWGRWWRWRWWRWWWWWWRGWWK", "KWWGRWRRRRRWRRRRRWWRGWWK", "KWwGRWWWWWWWWWWWWWWRGwWK", "KWWKKKKKKKKKKKKKKKKKKWWK", "KWW...KssssssssssK...WWK", "KKK...KSSSSssSSSSK...KKK", "......KSSSSSSSSSSK......", ".......KSSSSSSSSK.......", "........KSSSSSSK........", ".........KKKKKK.........", ".........KSSSSK.........", "......KcCCCCDCCcCK......", "...KcCCCCCDCCCCCcCCCK...", "KDCRRRRCCcCCCCCCCccCCDCK", "KCcCCCCCCCcCCCCDCCCCcCCK", "KCDCCCccCCCCCcCCCCCDCCCK"];
-SPRITE_BASE[15] = ".......KSSKKKKSSK.......";
-const SPRITE_MOOD = {
-  stern: {},
-  good: { 15: ".......KSKSSSSKSK.......", 16: "........KSKKKKSK........" },
-  bad: { 14: "......KRSSSSSSSSRK......", 15: ".......KSSKKKKSSK.......", 16: "........KSKRRKSK........" },
+/* pixel emoji: a 16×16 face drawn on a grid; which face shows is picked from yesterday's log */
+const EMOJI_SKIN = { yellow: ["#ffd43b", "#f0a800"], red: ["#ff6b6b", "#d63a3a"], green: ["#8fd17a", "#5fa84c"] };
+// Features: [x, y, colour] pixels drawn on top of the face. K=outline, W=white, R=red, B=blue, P=pink.
+const EMOJI_COL = { K: "#111111", W: "#ffffff", R: "#e03131", B: "#4dabf7", P: "#ff8fab", D: "#7a1f1f" };
+const px = (pts, c) => pts.map(([x, y]) => [x, y, c]);
+const EYES = px([[5, 5], [5, 6], [10, 5], [10, 6]], "K");
+const EMOJI = {
+  star:    { skin: "yellow", f: [...px([[5, 3], [4, 4], [5, 4], [6, 4], [3, 5], [4, 5], [5, 5], [6, 5], [7, 5], [4, 6], [6, 6], [10, 3], [9, 4], [10, 4], [11, 4], [8, 5], [9, 5], [10, 5], [11, 5], [12, 5], [9, 6], [11, 6]], "R"),
+             ...px([[4, 9], [5, 9], [6, 9], [7, 9], [8, 9], [9, 9], [10, 9], [11, 9], [4, 10], [11, 10], [5, 11], [10, 11], [6, 12], [7, 12], [8, 12], [9, 12]], "K"), ...px([[5, 10], [6, 10], [7, 10], [8, 10], [9, 10], [10, 10]], "W"), ...px([[6, 11], [7, 11], [8, 11], [9, 11]], "R")] },
+  happy:   { skin: "yellow", f: [...px([[4, 6], [5, 5], [6, 6], [9, 6], [10, 5], [11, 6]], "K"),
+             ...px([[4, 9], [5, 9], [6, 9], [7, 9], [8, 9], [9, 9], [10, 9], [11, 9], [4, 10], [11, 10], [5, 11], [10, 11], [6, 12], [7, 12], [8, 12], [9, 12]], "K"), ...px([[5, 10], [6, 10], [7, 10], [8, 10], [9, 10], [10, 10]], "W"), ...px([[6, 11], [7, 11], [8, 11], [9, 11]], "R"), ...px([[3, 8], [12, 8]], "P")] },
+  smile:   { skin: "yellow", f: [...EYES, ...px([[4, 9], [5, 10], [6, 11], [7, 11], [8, 11], [9, 11], [10, 10], [11, 9]], "K")] },
+  neutral: { skin: "yellow", f: [...EYES, ...px([[5, 10], [6, 10], [7, 10], [8, 10], [9, 10], [10, 10]], "K")] },
+  sad:     { skin: "yellow", f: [...px([[4, 4], [5, 4], [10, 4], [11, 4]], "K"), ...EYES, ...px([[6, 10], [7, 10], [8, 10], [9, 10], [5, 11], [10, 11]], "K"), ...px([[11, 7], [11, 8], [12, 8]], "B")] },
+  angry:   { skin: "red",    f: [...px([[3, 3], [4, 4], [5, 4], [6, 5], [12, 3], [11, 4], [10, 4], [9, 5]], "K"), ...px([[5, 6], [5, 7], [10, 6], [10, 7]], "K"),
+             ...px([[5, 10], [6, 10], [7, 10], [8, 10], [9, 10], [10, 10], [4, 11], [11, 11], [5, 12], [6, 12], [7, 12], [8, 12], [9, 12], [10, 12]], "K"), ...px([[5, 11], [6, 11], [7, 11], [8, 11], [9, 11], [10, 11]], "W"), ...px([[7, 11], [9, 11]], "K")] },
+  sick:    { skin: "green",  f: [...px([[4, 5], [6, 5], [5, 6], [4, 7], [6, 7], [9, 5], [11, 5], [10, 6], [9, 7], [11, 7]], "K"), ...px([[4, 10], [5, 9], [6, 10], [7, 9], [8, 10], [9, 9], [10, 10], [11, 9]], "K"), ...px([[7, 11], [8, 11], [7, 12], [8, 12]], "D")] },
+  sleepy:  { skin: "yellow", f: [...px([[4, 6], [5, 6], [6, 6], [9, 6], [10, 6], [11, 6]], "K"), ...px([[7, 10], [8, 10], [7, 11], [8, 11]], "K"), ...px([[11, 0], [12, 0], [13, 0], [12, 1], [11, 2], [12, 2], [13, 2], [14, 3], [15, 3], [15, 4], [14, 5], [15, 5]], "B")] },
 };
-function coachSvg(mood = "stern") {
-  const rows = SPRITE_BASE.map((r, i) => SPRITE_MOOD[mood]?.[i] || r);
-  let rects = "";
-  rows.forEach((r, y) => [...r].forEach((c, x) => { if (SPRITE_COLORS[c]) rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="${SPRITE_COLORS[c]}"/>`; }));
-  return `<svg class="px" viewBox="0 0 24 24" role="img" aria-label="코치">${rects}</svg>`;
+function emojiSvg(name) {
+  const e = EMOJI[name] || EMOJI.neutral; const [fill, shade] = EMOJI_SKIN[e.skin];
+  let r = "";
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const d = (x - 7.5) ** 2 + (y - 7.5) ** 2;
+    if (d > 7.2 ** 2) continue;
+    const c = d > 6.1 ** 2 ? "#111111" : (x + y > 19 && d > 4.6 ** 2) ? shade : fill;
+    r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${c}"/>`;
+  }
+  for (const [x, y, c] of e.f) r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${EMOJI_COL[c]}"/>`;
+  return `<svg class="px" viewBox="0 0 16 16" role="img" aria-label="${name}">${r}</svg>`;
 }
+const MOOD_LABEL = { star: "완벽했어", happy: "잘했어", smile: "괜찮았어", neutral: "그저 그래", sad: "아쉬워", angry: "과식", sick: "야식 폭주", sleepy: "기록 없음" };
+/** 어제 기록을 점수로 바꿔 얼굴 하나를 고른다. */
+function yesterdayMood() {
+  const yk = prevKey(todayKey()), d = state.days[yk];
+  if (!d || (!d.meals?.length && !d.workouts?.length) || yk < startDate()) return "sleepy";
+  const t = totals(yk), tg = targets(), net = t.kcal - t.burned, f = fastFacts(yk);
+  const late = f.last && toMin(f.last) >= 21 * 60;
+  if (net > tg.kcal + 500 && late) return "sick";
+  if (net > tg.kcal + 300) return "angry";
+  if (!d.meals?.length || net < tg.kcal * 0.6) return "sad";
+  const checks = [net >= tg.kcal * 0.75 && net <= tg.kcal + 150, t.protein >= tg.protein * 0.8, (d.workouts || []).length > 0, !late];
+  if (supps().length) checks.push(missedSupps(yk).length === 0);
+  const miss = checks.filter((x) => !x).length;
+  return ["star", "happy", "smile", "neutral"][miss] || "sad";
+}
+// 예전 이름을 그대로 쓰는 곳을 위해: stern(기본) = 어제 얼굴, good/bad = 오늘 평가 얼굴.
+function coachSvg(mood = "stern") { return emojiSvg(mood === "stern" ? yesterdayMood() : mood === "good" ? "happy" : mood === "bad" ? "angry" : mood); }
 const paras = (text) => String(text || "").split(/\n+/).map((t) => t.trim()).filter(Boolean).map((t) => `<p>${esc(t)}</p>`).join("");
 const coachBox = (text, mood = "stern") => text ? `<div class="coach-row small"><div class="coach-face">${coachSvg(mood)}</div><div class="bubble">${paras(text)}</div></div>` : "";
 // Types the bubble out letter by letter, like a game dialogue box.
@@ -1097,9 +1133,9 @@ ${statusLine(k)}
 ${recentLog(3)}
 JSON만 답해 (모든 문장 반말): {"grade":"good 또는 ok 또는 bad","verdict":"오늘 한 줄 총평","coach":"오늘에 대한 코칭 4~6문장","supps":"영양제 리마인드 한두 문장 (다 먹었으면 짧은 칭찬)","tomorrow":{"food":["단백질 더 챙기기. 오늘 반도 못 채웠어."],"exercise":["유산소에 집중해. 걷기라도 30분은 해."],"rule":"내일 꼭 지킬 한 가지"}}`, $("#rec-today"), out);
   if (!res) { bubble.innerHTML = `<p>지금은 기록을 못 보겠어. 아래 안내 보고 다시 눌러.</p>`; return; }
-  const g = { good: ["잘했어", "var(--pop)", "good"], ok: ["아쉬워", "var(--carb)", "stern"], bad: ["정신 차려", "var(--warn)", "bad"] }[res.grade] || ["오늘", "var(--muted)", "stern"];
+  const g = { good: ["잘했어", "var(--pop)", "good"], ok: ["아쉬워", "var(--carb)", "neutral"], bad: ["정신 차려", "var(--warn)", "bad"] }[res.grade] || ["오늘", "var(--muted)", "neutral"];
   const tm = res.tomorrow || {};
-  setTodayFace(g[2]);
+  setTodayFace(g[2]); todayGraded = true; $("#today-face-name").textContent = "오늘의 나";
   typeBubble(bubble, `<p class="verdict">${esc(res.verdict || "오늘 평가")}<span class="grade" style="background:${g[1]}">${g[0]}</span></p>${paras(res.coach)}`);
   out.innerHTML = `<div style="display:grid;gap:8px">
     ${res.supps ? `<div class="tip"><b>영양제:</b> ${esc(res.supps)}</div>` : ""}
@@ -1129,7 +1165,7 @@ let tt; function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidd
 renderMealChips(); renderCoachChips();
 initStore();
 try { const v = localStorage.getItem(LS + "-tab"); if (v) switchView(v); } catch {}
-$("#today-face").innerHTML = coachSvg("stern"); $("#brand-face").innerHTML = coachSvg("stern");
+renderFocus();
 })();
 </script>
 </body>
