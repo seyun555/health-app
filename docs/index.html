@@ -48,7 +48,6 @@ nav button[aria-selected="true"] { background: var(--accent); color: var(--on-ac
 button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: var(--px) dashed var(--pop); outline-offset: 3px }
 section.view { display: grid; gap: 30px; padding-top: 10px }
 .card { background: var(--surface); padding: 4px 0; display: grid; gap: 12px; min-width: 0 }
-#focus-card { border: var(--px) solid var(--line); padding: 14px }
 .card h2 { font-size: 15px; margin: 0; display: flex; justify-content: flex-start; align-items: baseline; gap: 8px; font-weight: 700 }
 .card h2::before { content: ""; width: 8px; height: 8px; background: var(--fg); flex: none; align-self: center; margin-right: -2px }
 .card h2 small { margin-left: auto; color: var(--muted); font-weight: 400; font-size: 11px; text-align: right }
@@ -429,12 +428,12 @@ document.addEventListener("change", (e) => {
   const k = todayKey(); const d = day(k); d.supps = { ...(d.supps || {}), [id]: e.target.checked };
   saveDay(k); renderToday();
 });
-const state = { products: [], profile: null, days: {}, mealType: "점심", place: "집", time: 30 };
+const state = { products: [], profile: null, days: {}, weekly: null, mealType: "점심", place: "집", time: 30 };
 
 /* ---------- storage: db per person, localStorage fallback ---------- */
 const LS = "health-coach-v1";
-function lsLoad() { try { const v = JSON.parse(localStorage.getItem(LS) || "null"); if (v) { state.profile = v.profile; state.days = v.days || {}; state.products = v.products || []; } } catch {} }
-function lsSave() { try { localStorage.setItem(LS, JSON.stringify({ profile: state.profile, days: state.days, products: state.products })); } catch {} }
+function lsLoad() { try { const v = JSON.parse(localStorage.getItem(LS) || "null"); if (v) { state.profile = v.profile; state.days = v.days || {}; state.products = v.products || []; state.weekly = v.weekly || null; } } catch {} }
+function lsSave() { try { localStorage.setItem(LS, JSON.stringify({ profile: state.profile, days: state.days, products: state.products, weekly: state.weekly })); } catch {} }
 const SRV = "health-coach-server";
 function serverCfg() { try { const v = JSON.parse(localStorage.getItem(SRV) || "null"); return v?.url && v?.pass ? v : null; } catch { return null; } }
 async function api(path, opts = {}) {
@@ -475,9 +474,9 @@ function fastFacts(k) {
 function day(k = todayKey()) { return state.days[k] ||= { meals: [], workouts: [], weight: null }; }
 
 function applyDocs(docs) {
-  const days = {}; let profile = null; let products = [];
-  docs.forEach(({ id, data: v }) => { if (!v || typeof v !== "object") return; if (id === "profile") profile = v; else if (id === "products") products = Array.isArray(v.items) ? v.items : []; else if (v.date) days[v.date] = { meals: v.meals || [], workouts: v.workouts || [], weight: v.weight ?? null, supps: v.supps || {}, ...(v.focus ? { focus: v.focus } : {}) }; });
-  return { profile, days, products };
+  const days = {}; let profile = null; let products = []; let weekly = null;
+  docs.forEach(({ id, data: v }) => { if (!v || typeof v !== "object") return; if (id === "profile") profile = v; else if (id === "weekly") weekly = v; else if (id === "products") products = Array.isArray(v.items) ? v.items : []; else if (v.date) days[v.date] = { meals: v.meals || [], workouts: v.workouts || [], weight: v.weight ?? null, supps: v.supps || {}, ...(v.focus ? { focus: v.focus } : {}), ...(v.feedback ? { feedback: v.feedback } : {}) }; });
+  return { profile, days, products, weekly };
 }
 let loading = false;
 async function loadRemote(first = false) {
@@ -489,7 +488,7 @@ async function loadRemote(first = false) {
       // 서버가 비어 있고 이 기기에만 기록이 있으면 서버로 올린다.
       await pushAll(); return;
     }
-    state.profile = d.profile; state.days = d.days; state.products = d.products; lsSave(); renderAll();
+    state.profile = d.profile; state.days = d.days; state.products = d.products; state.weekly = d.weekly; lsSave(); renderAll();
     if (first && !d.profile) switchView("settings");
   } catch (e) { if (first) toast("서버에서 기록을 불러오지 못했어요: " + (e?.message || e?.code || "")); }
   finally { loading = false; }
@@ -498,6 +497,7 @@ async function pushAll(onProgress) {
   const jobs = [];
   if (state.profile) jobs.push(["profile", state.profile]);
   if (state.products.length) jobs.push(["products", { items: state.products }]);
+  if (state.weekly) jobs.push(["weekly", state.weekly]);
   Object.keys(state.days).sort().forEach((k) => jobs.push(["d" + k, { date: k, ...state.days[k] }]));
   for (let i = 0; i < jobs.length; i++) { await api("/api/doc/" + encodeURIComponent(jobs[i][0]), { method: "PUT", body: JSON.stringify(jobs[i][1]) }); onProgress?.(i + 1, jobs.length); }
 }
@@ -538,7 +538,7 @@ function totals(k = todayKey()) {
 }
 
 /* ---------- render ---------- */
-function renderAll() { renderFocus(); renderToday(); renderProgress(); renderSettings(); renderProducts(); renderServer(); renderSuppList(); renderPush(); }
+function renderAll() { renderFocus(); renderSavedFeedback(); showWeekly(); renderToday(); renderProgress(); renderSettings(); renderProducts(); renderServer(); renderSuppList(); renderPush(); }
 function renderToday() {
   const now = new Date();
   $("#today-label").textContent = `${now.getMonth() + 1}월 ${now.getDate()}일 ${"일월화수목금토"[now.getDay()]}요일`;
@@ -1045,7 +1045,8 @@ function yesterdayMood() {
   if (!d.meals?.length || net < tg.kcal * 0.6) return "sad";
   const checks = [net >= tg.kcal * 0.75 && net <= tg.kcal + 150, t.protein >= tg.protein * 0.8, (d.workouts || []).length > 0, !late];
   if (supps().length) checks.push(missedSupps(yk).length === 0);
-  const miss = checks.filter((x) => !x).length;
+  // 탄수화물·지방이 목표를 넘으면 각각 한 단계씩 낮춘다.
+  const miss = checks.filter((x) => !x).length + (t.carb > tg.carb ? 1 : 0) + (t.fat > tg.fat ? 1 : 0);
   return ["star", "happy", "smile", "neutral"][miss] || "sad";
 }
 // 예전 이름을 그대로 쓰는 곳을 위해: stern(기본) = 어제 얼굴, good/bad = 오늘 평가 얼굴.
@@ -1113,6 +1114,13 @@ JSON만 답해 (모든 문장 반말): {"title":"하체+유산소 30분","kcal":
   const routineText = [`${res.title || "오늘의 루틴"} (약 ${r0(res.kcal)} kcal)`, ...(Array.isArray(res.steps) ? res.steps : []).map((x, i) => `${i + 1}. ${x.name || ""} - ${x.detail || ""}`)].join("\n");
   $("#rec-ex-copy").onclick = () => copyText(routineText);
 };
+let weeklyShown = null;
+function showWeekly() {
+  const w = state.weekly, out = $("#rec-week-out");
+  if (!w?.res || weeklyShown === w.at) return;
+  weeklyShown = w.at; const res = w.res; const d = new Date(w.at);
+  out.innerHTML = `<p class="label" style="margin:0 0 6px">${d.getMonth() + 1}월 ${d.getDate()}일에 받은 피드백 · 다시 받기 전까지 남아 있어요</p>` + `<div style="display:grid;gap:8px">${coachBox(res.coach)}<div class="opt"><h3>${esc(res.verdict || "")}</h3><p class="label" style="margin-top:6px">잘한 점</p><ul style="margin:0;padding-left:20px">${list(res.good)}</ul><p class="label" style="margin-top:6px">고칠 점</p><ul style="margin:0;padding-left:20px">${list(res.fix)}</ul></div>${res.focus ? `<div class="tip"><b>다음 주 무조건 지킬 것:</b> ${esc(res.focus)}</div>` : ""}</div>`;
+}
 $("#rec-week").onclick = async () => {
   const out = $("#rec-week-out"); const p = state.profile || DEFAULT_PROFILE;
   const res = await ask(`${COACH}
@@ -1123,8 +1131,32 @@ ${profileLine()}
 ${recentLog(7)}
 JSON만 답해 (모든 문장 반말): {"verdict":"한 줄 총평","good":["잘한 점"],"fix":["고쳐야 할 점과 구체적인 행동"],"focus":"다음 주에 반드시 지킬 한 가지","coach":"이번 주 전체에 대한 코칭 4~6문장. 막나갔으면 따끔하게"}`, $("#rec-week"), out);
   if (!res) return;
-  out.innerHTML = `<div style="display:grid;gap:8px">${coachBox(res.coach)}<div class="opt"><h3>${esc(res.verdict || "")}</h3><p class="label" style="margin-top:6px">잘한 점</p><ul style="margin:0;padding-left:20px">${list(res.good)}</ul><p class="label" style="margin-top:6px">고칠 점</p><ul style="margin:0;padding-left:20px">${list(res.fix)}</ul></div>${res.focus ? `<div class="tip"><b>다음 주 무조건 지킬 것:</b> ${esc(res.focus)}</div>` : ""}</div>`;
+  state.weekly = { res, at: Date.now() }; saveDoc("weekly", state.weekly); weeklyShown = null; showWeekly();
 };
+let feedbackShown = null;
+function showTodayFeedback(res, animate = false) {
+  const bubble = $("#today-bubble"), out = $("#rec-today-out");
+  feedbackShown = todayKey();
+  const g = { good: ["잘했어", "var(--pop)", "good"], ok: ["아쉬워", "var(--carb)", "neutral"], bad: ["정신 차려", "var(--warn)", "bad"] }[res.grade] || ["오늘", "var(--muted)", "neutral"];
+  const tm = res.tomorrow || {};
+  setTodayFace(g[2]); todayGraded = true; $("#today-face-name").textContent = "오늘의 나";
+  const bubbleHtml = `<p class="verdict">${esc(res.verdict || "오늘 평가")}<span class="grade" style="background:${g[1]}">${g[0]}</span></p>${paras(res.coach)}`;
+  if (animate) typeBubble(bubble, bubbleHtml); else { clearInterval(bubble._typer); bubble.innerHTML = bubbleHtml; }
+  out.innerHTML = `<div style="display:grid;gap:8px">
+    ${res.supps ? `<div class="tip"><b>영양제:</b> ${esc(res.supps)}</div>` : ""}
+    <div class="opt"><h3>내일 식단 포인트</h3><ul style="margin:0;padding-left:20px">${list(tm.food)}</ul></div>
+    <div class="opt"><h3>내일 운동 포인트</h3><ul style="margin:0;padding-left:20px">${list(tm.exercise)}</ul></div>
+    ${tm.rule ? `<div class="tip"><b>내일 무조건 지킬 것:</b> ${esc(tm.rule)}</div>` : ""}</div>`;
+}
+const TODAY_BUBBLE_DEFAULT = $("#today-bubble").innerHTML;
+// 저장된 오늘 피드백을 다시 보여주고, 날짜가 바뀌었으면 지운다.
+function renderSavedFeedback() {
+  const k = todayKey(), f = state.days[k]?.feedback;
+  if (f && feedbackShown !== k) { showTodayFeedback(f, false); return; }
+  if (!f && feedbackShown && feedbackShown !== k) {
+    feedbackShown = null; todayGraded = false; $("#today-bubble").innerHTML = TODAY_BUBBLE_DEFAULT; $("#rec-today-out").innerHTML = ""; renderFocus();
+  }
+}
 $("#rec-today").onclick = async () => {
   const out = $("#rec-today-out"); const k = todayKey(); const d = state.days[k] || { meals: [], workouts: [] };
   const missed = missedSupps(k);
@@ -1145,15 +1177,7 @@ ${statusLine(k)}
 ${recentLog(3)}
 JSON만 답해 (모든 문장 반말): {"grade":"good 또는 ok 또는 bad","verdict":"오늘 한 줄 총평","coach":"오늘에 대한 코칭 4~6문장","supps":"영양제 리마인드 한두 문장 (다 먹었으면 짧은 칭찬)","tomorrow":{"food":["단백질 더 챙기기. 오늘 반도 못 채웠어."],"exercise":["유산소에 집중해. 걷기라도 30분은 해."],"rule":"내일 꼭 지킬 한 가지"}}`, $("#rec-today"), out);
   if (!res) { bubble.innerHTML = `<p>지금은 기록을 못 보겠어. 아래 안내 보고 다시 눌러.</p>`; return; }
-  const g = { good: ["잘했어", "var(--pop)", "good"], ok: ["아쉬워", "var(--carb)", "neutral"], bad: ["정신 차려", "var(--warn)", "bad"] }[res.grade] || ["오늘", "var(--muted)", "neutral"];
-  const tm = res.tomorrow || {};
-  setTodayFace(g[2]); todayGraded = true; $("#today-face-name").textContent = "오늘의 나";
-  typeBubble(bubble, `<p class="verdict">${esc(res.verdict || "오늘 평가")}<span class="grade" style="background:${g[1]}">${g[0]}</span></p>${paras(res.coach)}`);
-  out.innerHTML = `<div style="display:grid;gap:8px">
-    ${res.supps ? `<div class="tip"><b>영양제:</b> ${esc(res.supps)}</div>` : ""}
-    <div class="opt"><h3>내일 식단 포인트</h3><ul style="margin:0;padding-left:20px">${list(tm.food)}</ul></div>
-    <div class="opt"><h3>내일 운동 포인트</h3><ul style="margin:0;padding-left:20px">${list(tm.exercise)}</ul></div>
-    ${tm.rule ? `<div class="tip"><b>내일 무조건 지킬 것:</b> ${esc(tm.rule)}</div>` : ""}</div>`;
+  day(k).feedback = res; saveDay(k); showTodayFeedback(res, true);
 };
 
 /* settings */
