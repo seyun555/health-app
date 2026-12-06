@@ -21,7 +21,7 @@
   --font-body: Galmuri11, -apple-system, "Apple SD Gothic Neo", system-ui, sans-serif;
   --font-num: Galmuri11, -apple-system, "Apple SD Gothic Neo", system-ui, sans-serif;
   --font-input: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", system-ui, sans-serif;
-  --px: 2px; --shadow: none; --shadow-sm: none;
+  --px: 1px; --shadow: none; --shadow-sm: none;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #121212; --surface: #1c1c1c; --line: #eeeeea; --grid: #3a3a38; --fg: #eeeeea; --muted: #9a9a94;
@@ -136,11 +136,11 @@ textarea { resize: vertical; min-height: 64px }
 .coach-face svg { width: 100%; height: 100% }
 .coach-face.bad { animation: shake .4s steps(4) 2 }
 @keyframes shake { 25% { transform: translateX(-3px) } 75% { transform: translateX(3px) } }
-.coach-name { font-size: 10px; color: var(--muted); text-align: center; margin-top: 3px }
+.coach-name { font-size: 10px; color: var(--muted); text-align: center; margin-top: 3px; white-space: nowrap; margin-inline: -8px }
 .bubble { position: relative; border: var(--px) solid var(--line); background: var(--surface); padding: 10px 12px; font-size: 13.5px; line-height: 1.7; box-shadow: var(--shadow-sm); min-width: 0; overflow-wrap: anywhere }
 .bubble::before, .bubble::after { content: ""; position: absolute; top: 14px; width: 0; height: 0; border-style: solid }
 .bubble::before { left: -10px; border-width: 6px 10px 6px 0; border-color: transparent var(--line) transparent transparent }
-.bubble::after { left: -6px; top: 16px; border-width: 4px 7px 4px 0; border-color: transparent var(--surface) transparent transparent }
+.bubble::after { left: -8px; top: 15px; border-width: 5px 8.4px 5px 0; border-color: transparent var(--surface) transparent transparent }
 .bubble p { margin: 0 }
 .bubble p + p { margin-top: 6px }
 .bubble .verdict { font-weight: 700; font-size: 14.5px }
@@ -1022,16 +1022,17 @@ const EMOJI = {
   sleepy:  { skin: "yellow", f: [...px([[4, 6], [5, 6], [6, 6], [9, 6], [10, 6], [11, 6]], "K"), ...px([[7, 10], [8, 10], [7, 11], [8, 11]], "K"), ...px([[11, 0], [12, 0], [13, 0], [12, 1], [11, 2], [12, 2], [13, 2], [14, 3], [15, 3], [15, 4], [14, 5], [15, 5]], "B")] },
 };
 function emojiSvg(name) {
+  // 32×32 칸에 그린다: 얼굴 외곽선은 1칸(얇게), 눈·입 같은 표정은 2×2칸 그대로.
   const e = EMOJI[name] || EMOJI.neutral; const [fill, shade] = EMOJI_SKIN[e.skin];
   let r = "";
-  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-    const d = (x - 7.5) ** 2 + (y - 7.5) ** 2;
-    if (d > 7.2 ** 2) continue;
-    const c = d > 6.1 ** 2 ? "#111111" : (x + y > 19 && d > 4.6 ** 2) ? shade : fill;
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+    const d = (x - 15.5) ** 2 + (y - 15.5) ** 2;
+    if (d > 14.6 ** 2) continue;
+    const c = d > 13.5 ** 2 ? "#111111" : (x + y > 39 && d > 9.4 ** 2) ? shade : fill;
     r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${c}"/>`;
   }
-  for (const [x, y, c] of e.f) r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${EMOJI_COL[c]}"/>`;
-  return `<svg class="px" viewBox="0 0 16 16" role="img" aria-label="${name}">${r}</svg>`;
+  for (const [x, y, c] of e.f) r += `<rect x="${x * 2}" y="${y * 2}" width="2" height="2" fill="${EMOJI_COL[c]}"/>`;
+  return `<svg class="px" viewBox="0 0 32 32" role="img" aria-label="${name}">${r}</svg>`;
 }
 const MOOD_LABEL = { star: "완벽했어", happy: "잘했어", smile: "괜찮았어", neutral: "그저 그래", sad: "아쉬워", angry: "과식", sick: "야식 폭주", sleepy: "기록 없음" };
 /** 어제 기록을 점수로 바꿔 얼굴 하나를 고른다. */
