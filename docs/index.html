@@ -11,194 +11,181 @@
 <meta name="apple-mobile-web-app-title" content="건강관리부">
 <meta name="theme-color" content="#ffffff">
 <style>
-/* Pixel look: black-and-white paper, 2px black borders, hard block shadows, square corners.
-   Colour is used only for meaning: blue = progress/done, yellow/blue/red = carb/protein/fat, red = over/warning. */
-@import url("https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css");
+/* 책꽂이 디자인 가이드: 틀은 흰색·검정·회색만, 색은 음식 블록(퀄리티 점수)과 얼굴에만 쓴다.
+   강조는 검정 하나, 빨강은 지우기와 오류에만. 그림자는 떠 있는 것에만. */
 :root {
-  --bg: #ffffff; --surface: #ffffff; --line: #111111; --grid: #d6d5cf; --fg: #111111; --muted: #6a6a66;
-  --accent: #111111; --on-accent: #ffffff; --pop: #2f6bff; --pop-soft: #e3ebff;
-  --carb: #f2b705; --protein: #2f6bff; --fat: #e5484d; --warn: #e5484d;
-  --font-body: Galmuri11, -apple-system, "Apple SD Gothic Neo", system-ui, sans-serif;
-  --font-num: Galmuri11, -apple-system, "Apple SD Gothic Neo", system-ui, sans-serif;
-  --font-input: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", system-ui, sans-serif;
-  --px: 1px; --shadow: none; --shadow-sm: none;
+  --bg: #fff; --ink: #111; --muted: #8a8a8e; --read: #6b6b70; --soft: #f4f4f5; --line: #ececee; --danger: #c0392b; --side: 20px;
+  --good: #2f9e5b; --mid: #f6d32d; --poor: #e8432e; --none: #dcdcdf;
+  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; color-scheme: light;
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #121212; --surface: #1c1c1c; --line: #eeeeea; --grid: #3a3a38; --fg: #eeeeea; --muted: #9a9a94;
-  --accent: #eeeeea; --on-accent: #121212; --pop: #6f9bff; --pop-soft: #1d2847;
-  --carb: #f5c533; --protein: #6f9bff; --fat: #ff6b6f; --warn: #ff6b6f; color-scheme: dark } }
 * { box-sizing: border-box }
-:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px) }
-body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 14px; line-height: 1.6;
-  -webkit-font-smoothing: none; font-smooth: never; text-rendering: optimizeSpeed }
-img, svg.px { image-rendering: pixelated; shape-rendering: crispEdges }
-img { max-width: 100% }
 [hidden] { display: none !important }
-body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg) }
-.wrap { max-width: 620px; margin: 0 auto; padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)); padding-block: 0 56px }
-header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 14px 10px; display: grid; gap: 10px }
-.brand { display: flex; align-items: center; justify-content: space-between; gap: 12px }
-.brand h1 { font-size: 20px; margin: 0; font-weight: 700; display: flex; align-items: center; gap: 8px; letter-spacing: 0 }
-.brand h1 svg { width: 28px; height: 28px }
-.brand .date { color: var(--muted); font-size: 12px }
-nav { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; background: var(--surface); border: var(--px) solid var(--line); box-shadow: var(--shadow-sm) }
-nav button { border: 0; border-right: var(--px) solid var(--line); background: none; color: var(--fg); font: inherit; font-size: 13px; padding: 8px 0; cursor: pointer }
-nav button:last-child { border-right: 0 }
-nav button[aria-selected="true"] { background: var(--accent); color: var(--on-accent); font-weight: 700 }
-button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: var(--px) dashed var(--pop); outline-offset: 3px }
-section.view { display: grid; gap: 30px; padding-top: 10px }
-.card { background: var(--surface); padding: 4px 0; display: grid; gap: 12px; min-width: 0 }
-.card h2 { font-size: 15px; margin: 0; display: flex; justify-content: flex-start; align-items: baseline; gap: 8px; font-weight: 700 }
-.card h2::before { content: ""; width: 8px; height: 8px; background: var(--fg); flex: none; align-self: center; margin-right: -2px }
-.card h2 small { margin-left: auto; color: var(--muted); font-weight: 400; font-size: 11px; text-align: right }
-.num, .mc, .kcal, .big, .balance b, .stat b, td.n { font-family: var(--font-num); font-variant-numeric: tabular-nums }
-.muted { color: var(--muted) }
-.label { font-size: 11px; color: var(--muted) }
+html { background: var(--bg); -webkit-text-size-adjust: 100% }
+html.locked { overflow: hidden }
+body { margin: 0; background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.5; letter-spacing: -.01em; word-break: keep-all; overflow-wrap: anywhere }
+button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit }
+button { cursor: pointer }
+p { margin: 0 }
+svg.px { shape-rendering: crispEdges; display: block; width: 100%; height: 100% }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px }
+.wrap { max-width: 640px; margin: 0 auto; padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)) }
+.view, .banner { margin-left: max(var(--side), env(safe-area-inset-left, 0px)); margin-right: max(var(--side), env(safe-area-inset-right, 0px)) }
 
-/* summary: big number + 20-block kcal gauge */
-.summary { display: grid; gap: 14px }
-.kcalbox { display: grid; gap: 8px }
-.kcalbox .top { display: flex; align-items: baseline; gap: 8px }
-.big { font-size: 34px; font-weight: 700; line-height: 1 }
-.kcalbox .sub { font-size: 12px; color: var(--muted) }
-.blocks { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px }
-.blocks i { aspect-ratio: 1 / 1.4; border: var(--px) solid var(--line); background: var(--surface) }
-.blocks i.on { background: var(--pop) }
-.blocks i.over { background: var(--warn) }
-.balance { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; font-size: 11px; color: var(--muted); border-top: var(--px) dashed var(--grid); padding-top: 10px }
-.balance b { display: block; font-size: 16px; color: var(--fg); font-weight: 700 }
-.macros { display: grid; gap: 8px }
-.macro { display: grid; gap: 3px }
-.macro .row { display: flex; justify-content: space-between; font-size: 12px }
-.bar { height: 12px; background: var(--surface); border: var(--px) solid var(--line); position: relative; overflow: hidden }
-.bar i { display: block; height: 100%; width: 0; transition: width .4s steps(8) }
-.bar::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 8px, var(--surface) 8px 10px) }
+header { position: sticky; top: 0; z-index: 5; background: var(--bg); padding-top: env(safe-area-inset-top, 0px) }
+.brand { display: flex; align-items: center; justify-content: space-between; padding: 14px var(--side) 0 }
+.brand h1 { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -.045em; line-height: 1.2 }
+.add { width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center }
+nav { display: flex; gap: 18px; overflow-x: auto; scrollbar-width: none; padding: 6px var(--side) 4px }
+nav::-webkit-scrollbar { display: none }
+nav button { flex: none; border: 0; background: none; padding: 10px 0; font-size: 16px; font-weight: 600; color: var(--muted); white-space: nowrap }
+nav button[aria-selected="true"] { color: var(--ink) }
+sup { font-size: 11px; font-weight: 500; margin-left: 2px; color: var(--muted); vertical-align: 5px; line-height: 0 }
 
-/* inputs */
-textarea, input, select { font: inherit; font-family: var(--font-input); font-size: 15px; color: var(--fg); background: var(--surface); border: var(--px) solid var(--line); border-radius: 0; padding: 9px 11px; width: 100%; min-width: 0; box-shadow: none }
-select { -webkit-appearance: none; appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--fg) 50%), linear-gradient(135deg, var(--fg) 50%, transparent 50%); background-position: calc(100% - 15px) 55%, calc(100% - 10px) 55%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 28px }
-textarea { resize: vertical; min-height: 64px }
-.chips { display: flex; flex-wrap: wrap; gap: 6px }
-.chip { border: var(--px) solid var(--line); background: var(--surface); color: var(--fg); font: inherit; font-size: 12px; padding: 4px 10px; cursor: pointer; box-shadow: var(--shadow-sm) }
-.chip[aria-pressed="true"] { background: var(--accent); color: var(--on-accent) }
-.btn { border: var(--px) solid var(--line); background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 700; font-size: 13px; padding: 9px 14px; cursor: pointer; box-shadow: var(--shadow-sm) }
-.btn:active:not(:disabled) { opacity: .75 }
-.btn.ghost { background: var(--surface); color: var(--fg) }
-.btn:disabled { opacity: .5; cursor: default }
-.btn.big-btn { width: 100%; padding: 12px; font-size: 14px }
-.actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end }
-.inline { display: flex; gap: 8px; align-items: center }
-.inline input { flex: 1 }
-.timerow { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted) }
-.timerow input { width: auto; flex: none; padding: 6px 9px }
-.timerow .now { border: 0; background: none; color: var(--fg); font: inherit; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 0 }
-.tm { color: var(--muted); margin-right: 6px }
-.fastline { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 12px }
-.fastline b { color: var(--fg); font-weight: 700 }
+.view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 34px; padding-top: 14px }
+.group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px }
+h2 { font-size: 17px; font-weight: 700; margin: 0; display: flex; align-items: baseline; gap: 2px }
+h2 small { margin-left: auto; padding-left: 12px; font-size: 13px; font-weight: 400; color: var(--read); text-align: right }
+.big { font-size: 30px; font-weight: 800; letter-spacing: -.045em; line-height: 1.2 }
+.big, .num, .kcal, .stat b, td.n { font-variant-numeric: tabular-nums }
+.muted, .label, .status, .sub, .empty { color: var(--read) }
+.sub, .status, .empty { font-size: 13px } .label { font-size: 12px }
+.status:empty { display: none }
+.status.err { color: var(--danger) }
+.banner { font-size: 13px; padding: 12px 14px; border-radius: 14px; background: var(--soft); color: var(--read) }
 
-/* supplements: pixel checkboxes */
-.supps { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px }
-.supp { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: var(--px) solid var(--line); background: var(--surface); cursor: pointer; min-width: 0; font-size: 13px }
-.supp input { -webkit-appearance: none; appearance: none; width: 18px; height: 18px; padding: 0; margin: 0; flex: none; border: var(--px) solid var(--line); background: var(--surface); box-shadow: none; display: grid; place-content: center }
-.supp input:checked { background: var(--pop) }
-.supp input:checked::after { content: ""; width: 6px; height: 10px; border: solid #fff; border-width: 0 3px 3px 0; transform: translateY(-1px) rotate(45deg) }
-.supp:has(input:checked) { background: var(--pop-soft) }
-.supp:has(input:checked) span { text-decoration: line-through; text-decoration-thickness: 2px }
+/* 버튼과 입력칸 */
+.btn { border: 0; background: var(--ink); color: #fff; border-radius: 14px; padding: 12px 18px; font-weight: 600; min-height: 48px }
+.btn.ghost, .group:has(.preview) .analyze { background: var(--soft); color: var(--ink) }
+.btn.big-btn { width: 100% }
+.btn:active:not(:disabled) { opacity: .8 }
+.btn:disabled { opacity: .4; cursor: default }
+.actions { display: flex; gap: 8px }
+.actions .btn { flex: 1 }
+.linkbtn { border: 0; background: none; color: var(--ink); font-size: 13px; font-weight: 600; padding: 12px 0; margin: -12px 0 -12px 8px }
+textarea, select, input:not([type="checkbox"]):not([type="file"]) { -webkit-appearance: none; appearance: none; border: 0; border-radius: 14px; background-color: var(--soft); padding: 12px 14px; font-size: 16px; width: 100%; min-width: 0; min-height: 48px; display: block; text-align: left }
+::placeholder { color: var(--muted) }
+select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23111' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 38px }
+textarea { resize: vertical; min-height: 96px }
+.inline { display: flex; gap: 8px } .inline input { flex: 1 } .inline .btn { flex: none }
+.chips { display: flex; flex-wrap: wrap; gap: 8px }
+.chip, .supp { border: 0; font-size: 13px; font-weight: 600; background: var(--soft); border-radius: 999px; padding: 0 16px; min-height: 44px; display: inline-flex; align-items: center }
+.chip[aria-pressed="true"], .supp:has(input:checked) { background: var(--ink); color: #fff }
+.supp { position: relative; cursor: pointer }
+.supp input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer }
+.supp:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px }
+.timerow { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--read) }
+.timerow label { flex: 1 } .timerow input { width: 152px !important; flex: none }
+.timerow .now { border: 0; background: none; color: var(--ink); font-weight: 600; min-height: 44px; padding: 0 2px }
 
-/* entries */
-.entries { display: grid; gap: 8px }
-.entry { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 9px 10px; border: var(--px) solid var(--line); background: var(--surface) }
-.entry .what { min-width: 0; overflow-wrap: anywhere; font-size: 13px }
-.entry .tag { font-size: 11px; font-weight: 700; color: var(--on-accent); background: var(--accent); padding: 0 4px; margin-right: 6px }
-.entry .kcal { font-weight: 700; text-align: right; font-size: 13px }
-.entry .meta { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--muted); border-top: var(--px) dotted var(--grid); padding-top: 4px }
-.entry .del { border: 0; background: none; color: var(--muted); cursor: pointer; font: inherit; font-size: 11px; padding: 0 }
-.entry .del:hover { color: var(--warn) }
-.empty { color: var(--muted); font-size: 12px; padding: 4px 2px }
-.mc .c, .mc .p, .mc .f { font-weight: 700; color: var(--fg); padding: 0 2px; border-bottom: 3px solid }
-.mc .c { border-color: var(--carb) } .mc .p { border-color: var(--protein) } .mc .f { border-color: var(--fat) }
-
-/* analysis preview */
-.preview { border: var(--px) dashed var(--line); padding: 12px; display: grid; gap: 8px; background: var(--bg) }
-.preview table { width: 100%; border-collapse: collapse; font-size: 12px }
-.preview th { text-align: left; font-weight: 400; color: var(--muted); font-size: 11px; padding: 2px 4px }
-.preview td { padding: 4px; border-top: var(--px) solid var(--grid); vertical-align: top }
-.preview td.n { text-align: right; white-space: nowrap }
-.tablewrap { overflow-x: auto }
-.status { font-size: 12px; color: var(--muted) }
-.status.err { color: var(--warn) }
-
-/* coach: pixel face + speech bubble */
-.coach-row { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: start }
-.coach-row.small { grid-template-columns: 44px 1fr; gap: 10px }
-.coach-face { width: 64px; height: 64px; display: grid; place-items: end center; overflow: hidden }
-.coach-row.small .coach-face { width: 44px; height: 44px }
-.coach-face svg { width: 100%; height: 100% }
-.coach-face.bad { animation: shake .4s steps(4) 2 }
+/* 오늘: 어제 얼굴 + 지령 */
+.hero { display: flex; align-items: center; gap: 16px }
+.hero b { display: block; font-size: 22px; font-weight: 700; letter-spacing: -.03em; line-height: 1.3 }
+.coach-face { width: 72px; height: 72px; flex: none }
+.coach-row { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 14px; align-items: start }
+.coach-row .coach-face { width: 56px; height: 56px }
+.coach-row.small { grid-template-columns: 44px minmax(0, 1fr); gap: 12px } .coach-row.small .coach-face { width: 44px; height: 44px }
+.coach-face.bad { animation: shake .4s 2 }
 @keyframes shake { 25% { transform: translateX(-3px) } 75% { transform: translateX(3px) } }
-.coach-name { font-size: 10px; color: var(--muted); text-align: center; margin-top: 3px; white-space: nowrap; margin-inline: -8px }
-.bubble { position: relative; border: var(--px) solid var(--line); background: var(--surface); padding: 10px 12px; font-size: 13.5px; line-height: 1.7; box-shadow: var(--shadow-sm); min-width: 0; overflow-wrap: anywhere }
-.bubble::before, .bubble::after { content: ""; position: absolute; top: 14px; width: 0; height: 0; border-style: solid }
-.bubble::before { left: -10px; border-width: 6px 10px 6px 0; border-color: transparent var(--line) transparent transparent }
-.bubble::after { left: -8px; top: 15px; border-width: 5px 8.4px 5px 0; border-color: transparent var(--surface) transparent transparent }
-.bubble p { margin: 0 }
-.bubble p + p { margin-top: 6px }
-.bubble .verdict { font-weight: 700; font-size: 14.5px }
-.bubble.typing::after { content: none }
-.bubble .cursor { display: inline-block; width: 7px; height: 13px; background: var(--fg); vertical-align: -2px; animation: blink 1s steps(1) infinite }
+.bubble { line-height: 1.6; min-width: 0 } .bubble p + p { margin-top: 8px }
+.bubble .verdict { font-size: 20px; font-weight: 700; letter-spacing: -.03em; line-height: 1.35 }
+#focus-bubble .verdict { font-size: 15px; font-weight: 400; letter-spacing: inherit; line-height: 1.6 }
+.bubble .cursor { display: inline-block; width: 2px; height: 1em; background: var(--ink); vertical-align: -2px; animation: blink 1s steps(1) infinite }
 @keyframes blink { 50% { opacity: 0 } }
-.orders { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; counter-reset: o }
-.orders li { counter-increment: o; display: grid; grid-template-columns: 20px 1fr; gap: 0 6px }
-.orders li::before { content: counter(o); grid-row: span 2; width: 18px; height: 18px; background: var(--accent); color: var(--on-accent); font-size: 11px; font-weight: 700; display: grid; place-content: center; margin-top: 2px }
-.orders b { font-size: 14px }
-.orders span { font-size: 12px; color: var(--muted); line-height: 1.5 }
-.push-row { display: grid; grid-template-columns: 118px 1fr auto auto; gap: 6px; align-items: center; padding: 6px }
-.push-row input[type="time"] { padding: 6px; font-size: 14px }
-.push-row input[type="text"] { padding: 6px 8px; font-size: 14px }
-.push-row .tog { display: flex; align-items: center; gap: 3px; font-size: 11px; color: var(--muted) }
-.push-row .tog input { width: 16px; height: 16px; box-shadow: none; padding: 0; margin: 0; accent-color: var(--pop) }
-.grade { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 6px; border: var(--px) solid var(--line); margin-left: 6px; vertical-align: 2px; color: #fff }
+.orders { margin: 0; padding: 0; list-style: none; counter-reset: o }
+.orders li { counter-increment: o; display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 2px 12px; padding: 13px 0; border-bottom: 1px solid var(--line) }
+.orders li:last-child { border-bottom: 0 }
+.orders li::before { content: counter(o); color: var(--muted); font-weight: 600 }
+.orders b { font-weight: 600 } .orders span { grid-column: 2; font-size: 13px; color: var(--read) }
+.grade { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: 0; background: var(--soft); border-radius: 999px; padding: 4px 11px; margin-left: 8px; vertical-align: 3px }
 
-/* recommendations */
-.opt { border: var(--px) solid var(--line); padding: 11px; display: grid; gap: 4px; background: var(--surface) }
-.opt h3 { margin: 0; font-size: 14px; display: flex; justify-content: space-between; gap: 8px }
-.opt p { margin: 0; font-size: 13px }
-.opt ul { font-size: 13px }
-ol.routine { margin: 0; padding-left: 22px; display: grid; gap: 6px; font-size: 13px }
-ol.routine b { font-weight: 700 }
-ol.routine .prev { font-size: 11px; color: var(--pop) }
-.tip { font-size: 13px; padding: 9px 11px; border: var(--px) solid var(--line); background: var(--pop-soft) }
-.pill { font-size: 11px; font-weight: 700; border: var(--px) solid; padding: 0 8px; white-space: nowrap; align-self: center }
+/* 식단: 음식 블록. 높이 = 칼로리, 색 = 퀄리티 점수 */
+#remain { font-size: 26px; white-space: nowrap }
+.head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px }
+.toggle { display: flex; padding: 4px; border-radius: 999px; background: var(--soft); flex: none }
+.toggle button { min-width: 44px; height: 36px; border: 0; border-radius: 999px; background: none; color: var(--muted); display: grid; place-items: center }
+.toggle button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,.12) }
+.day { display: grid; grid-template-columns: minmax(0, 1fr) 112px; gap: 22px; align-items: end; margin-top: 8px }
+.pile { position: relative; display: flex; flex-direction: column-reverse; gap: 1px; border-bottom: 1px solid var(--ink) }
+.pile .empty { padding: 0 12px 16px 0 }
+.goal { position: absolute; left: 0; right: 0; border-bottom: 1px dashed var(--ink); pointer-events: none }
+.dash { display: inline-block; width: 16px; border-top: 1px dashed var(--ink); margin-right: 6px; vertical-align: 4px }
+h2 sup { align-self: flex-start; line-height: 1.2 }
+.food { flex: none; border: 0; border-radius: 2px; text-align: left; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 600; line-height: 1.25; box-shadow: inset 0 0 0 1px rgba(0,0,0,.07); width: calc(100% - 6px); overflow: hidden; transition: transform .2s cubic-bezier(.2,.8,.3,1) }
+.food span:first-child { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--l, 1); overflow: hidden; word-break: break-all }
+.food span:last-child { flex: none; font-weight: 500; font-variant-numeric: tabular-nums }
+.food:active { transform: translateX(8px) }
+.food.new { animation: drop .7s cubic-bezier(.2,.8,.3,1) }
+@keyframes drop { from { transform: translateY(-220px); opacity: 0 } }
+.macros { display: grid; gap: 14px }
+.macros div { font-size: 13px; font-weight: 600 } .macros small { display: block; font-size: 12px; font-weight: 400; color: var(--read); font-variant-numeric: tabular-nums }
+.bar { display: block; height: 4px; background: var(--soft); border-radius: 2px; overflow: hidden; margin-top: 5px } .bar i { display: block; height: 100%; background: var(--ink) }
+.week { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; align-items: end; margin-top: 8px }
+.col { display: flex; flex-direction: column-reverse; gap: 1px; border-bottom: 1px solid var(--ink) }
+.col i { display: block; border-radius: 1px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.07) }
+.days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; text-align: center; font-size: 12px; color: var(--read); margin-top: 6px } .days b { color: var(--ink) }
+.key { display: flex; flex-wrap: wrap; gap: 4px 16px }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px }
+.fastline { font-size: 13px; color: var(--read); display: flex; flex-wrap: wrap; gap: 4px 12px } .fastline b { color: var(--ink); font-weight: 600 }
 
-/* progress */
-.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px }
-.stat { display: grid; gap: 2px; text-align: center; border: var(--px) solid var(--line); padding: 6px 2px }
-.stat b { font-size: 16px }
-@media (max-width: 460px) { .stats { grid-template-columns: repeat(2, 1fr) } }
-.chart { width: 100%; height: auto; display: block; shape-rendering: crispEdges }
-.chart path, .chart circle { shape-rendering: auto }
-.chart text { fill: var(--muted); font-family: var(--font-num); font-size: 10px }
-.goalbar { height: 16px; border: var(--px) solid var(--line); position: relative; overflow: hidden }
-.goalbar i { display: block; height: 100%; background: var(--pop) }
-.goalbar::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 10px, var(--surface) 10px 12px) }
+/* 운동: 막대 길이 = 무게 */
+.lift { display: grid; gap: 12px } .lift:empty { display: none }
+.slab { height: 44px; min-width: 68px; border-radius: 2px; display: flex; align-items: center; padding: 0 12px; font-size: 13px; font-weight: 600; white-space: nowrap; background: #141414; color: #fff }
+.slab.timed { background: #e9e9ec; color: var(--ink) }
+.lift .sub { margin-top: 4px }
 
-/* settings */
-.form { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px }
-.form label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); min-width: 0 }
+/* 목록: 카드 없이 줄 사이에만 선 */
+.entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 13px 0; border-bottom: 1px solid var(--line); scroll-margin-top: 140px }
+.entry:last-child { border-bottom: 0 }
+.entry .what { font-weight: 600 } .entry .kcal { text-align: right }
+.entry .meta { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: end; gap: 12px; font-size: 13px; color: var(--read) }
+.entry .meta p + p { margin-top: 2px }
+.del { flex: none; border: 0; background: none; color: var(--danger); font-size: 13px; min-width: 44px; padding: 12px 0; margin: -12px 0; text-align: right }
+.go { width: 100%; border: 0; background: none; padding: 15px 0; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px; text-align: left; font-weight: 600 }
+.go small { font-weight: 400; color: var(--read); font-size: 13px; line-height: 23px; text-align: right }
+
+/* AI 결과 */
+.preview, .result { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px }
+.result { gap: 18px }
+.preview table { width: 100%; border-collapse: collapse; font-size: 13px }
+.preview th { text-align: left; font-weight: 400; color: var(--read); font-size: 12px; padding: 4px } .preview th:not(:first-child) { text-align: right }
+.preview td { padding: 8px 4px; border-top: 1px solid var(--line); vertical-align: top } .preview td.n { text-align: right; white-space: nowrap }
+.preview th:first-child, .preview td:first-child { padding-left: 0 }
+.opt { display: grid; gap: 4px } .opt + .opt { border-top: 1px solid var(--line); padding-top: 18px }
+.opt h3 { margin: 0; font-size: 15px; font-weight: 700; display: flex; justify-content: space-between; gap: 12px } .opt h3 .num { font-weight: 400; flex: none }
+.opt ul { margin: 0; padding-left: 18px } .opt p.muted { font-size: 13px }
+ol.routine { margin: 0; padding-left: 20px; display: grid; gap: 10px } ol.routine b { font-weight: 600 } .prev { font-size: 13px; color: var(--read) }
+.tip { padding: 14px; border-radius: 14px; background: var(--soft) }
+.badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--soft); color: var(--read); margin-left: 6px; white-space: nowrap }
+
+/* 진행 */
+.stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px } .stat { display: grid } .stat b { font-size: 20px; letter-spacing: -.03em }
+.chart { width: 100%; height: auto; display: block } .chart text { fill: var(--read); font-size: 12px }
+
+/* 시트 */
+.sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 9; display: flex; align-items: flex-end; justify-content: center }
+.sheet { width: 100%; max-width: 640px; max-height: 92vh; max-height: 92dvh; overflow: auto; overscroll-behavior: contain; background: var(--bg); border-radius: 24px 24px 0 0; padding: 0 20px calc(20px + env(safe-area-inset-bottom, 0px)); animation: up .25s cubic-bezier(.2,.8,.3,1); outline: 0 }
+@keyframes up { from { transform: translateY(100%) } }
+.sheet-top { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 12px 0 14px }
+.grip { width: 36px; height: 4px; border-radius: 2px; background: #dcdcdf; margin: 0 auto 10px }
+.sheet-top > div:last-child { display: flex; justify-content: space-between; align-items: center }
+.sheet-top h2 { font-size: 22px; letter-spacing: -.03em }
+.close { width: 44px; height: 44px; margin-right: -12px; border: 0; background: none; display: grid; place-items: center; color: var(--read) }
+.sheet .body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px }
+.kinds { width: 100% } .kinds button { flex: 1; font-size: 13px; font-weight: 600 }
+.form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 10px }
+.form label, .grid5 label, .field { display: grid; gap: 6px; font-size: 13px; color: var(--read); min-width: 0 }
+.form input, .form select, .grid5 input, .field input { color: var(--ink) }
 .form .full { grid-column: 1 / -1 }
-@media (max-width: 420px) { .form { grid-template-columns: 1fr } }
-.badge { display: inline-block; font-size: 10px; font-weight: 700; padding: 0 4px; border: var(--px) solid; margin-left: 4px; vertical-align: 1px; white-space: nowrap }
-.badge.mine { color: var(--pop); border-color: var(--pop) } .badge.label { color: var(--muted); border-color: var(--muted) } .badge.guess { color: var(--warn); border-color: var(--warn) }
-.linkbtn { border: 0; background: none; color: var(--fg); text-decoration: underline; font: inherit; font-size: 11px; padding: 0; cursor: pointer; margin-left: 4px }
-.sr { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden }
-.photo-btn { display: flex; justify-content: center; align-items: center; gap: 6px; padding: 10px; border: var(--px) dashed var(--line); color: var(--fg); font-size: 13px; cursor: pointer; position: relative }
-.photo-btn:focus-within { outline: var(--px) dashed var(--pop); outline-offset: 3px }
+.grid5 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px } .grid5 label:first-child { grid-column: 1 / -1 }
 .photo-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
-.grid5 { display: grid; grid-template-columns: 2fr repeat(4, 1fr); gap: 6px }
-.grid5 label { display: grid; gap: 2px; font-size: 11px; color: var(--muted); min-width: 0 }
-@media (max-width: 460px) { .grid5 { grid-template-columns: repeat(2, 1fr) } .grid5 label:first-child { grid-column: 1 / -1 } }
-.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--accent); color: var(--on-accent); border: var(--px) solid var(--line); box-shadow: var(--shadow-sm); padding: 8px 14px; font-size: 12px; z-index: 20 }
-.banner { font-size: 12px; padding: 10px 12px; border: var(--px) solid var(--line); background: var(--surface); color: var(--muted) }
+.photo-btn { position: relative; display: grid; place-items: center; min-height: 48px; border-radius: 14px; background: var(--soft); font-size: 13px; font-weight: 600; cursor: pointer }
+.photo-btn:focus-within { outline: 2px solid var(--ink); outline-offset: 2px }
+.sr { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden }
+.push-row { grid-template-columns: 152px minmax(0, 1fr) auto; align-items: center; gap: 8px 12px }
+.push-row input[type="text"] { grid-column: 1 / -1; order: 1 }
+.tog { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 13px } .tog input { width: 20px; height: 20px; margin: 0; accent-color: var(--ink) }
+.push-row .del { margin: 0 }
+.toast { position: fixed; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 40px); background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 22px; font-size: 14px; text-align: center; z-index: 20 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important } }
 </style>
 </head>
@@ -206,11 +193,11 @@ ol.routine .prev { font-size: 11px; color: var(--pop) }
 
 <div class="wrap">
   <header>
-    <div class="brand"><h1><span id="brand-face"></span>건강관리부</h1><span class="date" id="today-label"></span></div>
-    <nav role="tablist">
+    <div class="brand"><h1>건강관리부</h1><button class="add" id="add" aria-label="기록 추가"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button></div>
+    <nav role="tablist" aria-label="메뉴">
       <button role="tab" data-view="today" aria-selected="true">오늘</button>
-      <button role="tab" data-view="diet" aria-selected="false">식단</button>
-      <button role="tab" data-view="exercise" aria-selected="false">운동</button>
+      <button role="tab" data-view="diet" aria-selected="false">식단<sup id="n-diet"></sup></button>
+      <button role="tab" data-view="exercise" aria-selected="false">운동<sup id="n-ex"></sup></button>
       <button role="tab" data-view="progress" aria-selected="false">진행</button>
       <button role="tab" data-view="settings" aria-selected="false">내 정보</button>
     </nav>
@@ -218,197 +205,170 @@ ol.routine .prev { font-size: 11px; color: var(--pop) }
 
   <div id="storage-banner" class="banner" hidden></div>
 
-  <!-- TODAY -->
   <section class="view" id="view-today">
-    <div class="card" id="focus-card">
+    <div class="group">
+      <div class="hero"><div class="coach-face" id="focus-face"></div><div><b id="focus-mood"></b><p class="sub" id="today-label"></p></div></div>
+    </div>
+    <div class="group">
       <h2>오늘의 지령 <small><span id="focus-sub"></span><button class="linkbtn" id="focus-again" hidden>다시 받기</button></small></h2>
-      <div class="coach-row small"><div class="coach-face" id="focus-face"></div><div class="bubble" id="focus-bubble"></div></div>
+      <div class="bubble" id="focus-bubble"></div>
     </div>
-
-    <div class="card">
+    <div class="group">
       <h2>오늘 몸무게 <small id="weight-hint"></small></h2>
-      <div class="inline"><input id="w-input" type="number" step="0.1" inputmode="decimal" placeholder="kg"><button class="btn" id="w-save">저장</button></div>
+      <div class="inline"><input id="w-input" type="number" step="0.1" inputmode="decimal" placeholder="kg" aria-label="오늘 몸무게 (kg)"><button class="btn ghost" id="w-save">남기기</button></div>
     </div>
-
-    <div class="card">
-      <h2>오늘 피드백 <small>하루 마무리할 때 눌러</small></h2>
-      <div class="coach-row"><div><div class="coach-face" id="today-face"></div><div class="coach-name" id="today-face-name">어제의 나</div></div><div class="bubble" id="today-bubble"><p>오늘 먹은 거, 운동한 거 다 적었어? 다 적었으면 아래 버튼 눌러. 냉정하게 봐줄게.</p></div></div>
-      <button class="btn big-btn" id="rec-today">오늘 피드백 받기</button>
+    <div class="group">
+      <h2>오늘 피드백</h2>
+      <div class="coach-row" id="today-row" hidden><div class="coach-face" id="today-face"></div><div class="bubble" id="today-bubble"></div></div>
       <div id="rec-today-out"></div>
+      <button class="btn big-btn" id="rec-today">오늘 피드백 받기</button>
     </div>
   </section>
 
   <section class="view" id="view-diet" hidden>
-    <div class="card">
-      <div class="summary">
-        <div class="kcalbox">
-          <div class="top"><span class="big" id="remain">0</span><span class="sub" id="remain-label">남은 kcal</span></div>
-          <div class="blocks" id="kcal-blocks" aria-hidden="true"></div>
-        </div>
-        <div class="macros" id="macros"></div>
-      </div>
-      <div class="balance">
-        <div><b id="b-target">0</b>목표</div>
-        <div><b id="b-eaten">0</b>섭취</div>
-        <div><b id="b-burned">0</b>운동 소모</div>
-      </div>
+    <div class="group">
+      <div class="head"><div><p class="big" id="remain"></p><p class="sub num" id="remain-sub"></p></div>
+        <div class="toggle" id="diet-mode"><button data-mode="day" aria-pressed="true" aria-label="오늘 쌓아 보기"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M3 4h14v3H3zM3 8.5h14v3H3zM3 13h14v3H3z"/></svg></button><button data-mode="week" aria-pressed="false" aria-label="일주일 나란히 보기"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M3 8h3v9H3zM8.5 3h3v14h-3zM14 6h3v11h-3z"/></svg></button></div></div>
+      <div class="day" id="diet-day"><div class="pile" id="pile"></div><div class="macros" id="macros"></div></div>
+      <div id="diet-week" hidden><div class="week" id="week" role="img"></div><div class="days" id="week-days" aria-hidden="true"></div></div>
+      <div class="key sub" id="key"></div>
     </div>
-
-    <div class="card">
-      <h2>식사 기록 <small>먹은 걸 글로 적으면 AI가 분석해요</small></h2>
-      <div class="chips" id="meal-chips"></div>
-      <div class="timerow"><label for="meal-time">먹은 시간 <span style="font-size:11.5px">(비우면 지금)</span></label><input id="meal-time" type="time"><button class="now" type="button" data-now="meal-time">지금</button></div>
-      <textarea id="meal-text" placeholder="예: 제육볶음 정식 한 그릇이랑 콜라 한 캔"></textarea>
-      <div class="actions"><button class="btn ghost" data-reg="">제품 등록</button><button class="btn" id="meal-analyze">피드백 받기</button></div>
-      <div id="meal-preview" hidden></div>
+    <div class="group">
+      <h2>오늘 먹은 것<sup id="meal-count"></sup></h2>
       <div class="fastline" id="fast-line" hidden></div>
       <div class="entries" id="meal-list"></div>
     </div>
-
-    <div class="card">
-      <h2>영양제 루틴 <small id="supp-count"></small></h2>
-      <div class="supps" id="supps"></div>
+    <div class="group">
+      <h2>영양제 <small id="supp-count"></small></h2>
+      <div class="chips" id="supps"></div>
     </div>
-
-    <div class="card">
-      <h2>다음 식단 추천 <small id="next-meal-hint"></small></h2>
-      <p class="muted" style="margin:0;font-size:13.5px">오늘 남은 칼로리와 탄단지, 최근 먹은 음식을 보고 다음 끼니를 골라줘요.</p>
-      <input id="meal-pref" placeholder="선택: 원하는 조건 (예: 편의점에서, 매운 거, 15분 안에)">
-      <div class="actions"><button class="btn" id="rec-meal">식단 추천 받기</button></div>
+    <div class="group">
+      <h2>다음 끼니 <small id="next-meal-hint"></small></h2>
+      <input id="meal-pref" placeholder="원하는 조건 (예: 편의점에서)" aria-label="원하는 조건 (선택)">
+      <button class="btn ghost" id="rec-meal">식단 추천 받기</button>
       <div id="rec-meal-out"></div>
     </div>
   </section>
 
   <section class="view" id="view-exercise" hidden>
-    <div class="card">
-      <h2>운동 기록 <small>무게·횟수·세트까지 적으면 다음 루틴에 반영돼요</small></h2>
-      <textarea id="ex-text" placeholder="예: 스쿼트 40kg 10회 3세트, 랫풀다운 30kg 12회 3세트, 러닝머신 6.5km/h 20분"></textarea>
-      <div class="timerow"><label for="ex-time">운동 시작 시간 <span style="font-size:11.5px">(비우면 지금)</span></label><input id="ex-time" type="time"><button class="now" type="button" data-now="ex-time">지금</button></div>
-      <div class="actions"><button class="btn" id="ex-analyze">피드백 받기</button></div>
-      <div id="ex-preview" hidden></div>
+    <div><p class="big" id="burned"></p><p class="sub" id="burned-sub"></p></div>
+    <div class="group">
+      <h2>오늘 한 운동<sup id="ex-count"></sup></h2>
+      <div class="lift" id="lift"></div>
       <div class="entries" id="ex-list"></div>
     </div>
-
-    <div class="card">
-      <h2>운동 루틴 추천</h2>
+    <div class="group">
+      <h2>다음 루틴</h2>
       <div class="chips" id="place-chips"></div>
       <div class="chips" id="time-chips"></div>
-      <div class="actions"><button class="btn" id="rec-ex">루틴 추천 받기</button></div>
+      <button class="btn ghost" id="rec-ex">루틴 추천 받기</button>
       <div id="rec-ex-out"></div>
     </div>
   </section>
 
-  <!-- PROGRESS -->
   <section class="view" id="view-progress" hidden>
-    <div class="card">
-      <h2>목표까지 <small id="eta"></small></h2>
-      <div class="stats">
-        <div class="stat"><span class="label">시작</span><b id="s-start">-</b></div>
-        <div class="stat"><span class="label">현재</span><b id="s-now">-</b></div>
-        <div class="stat"><span class="label">목표</span><b id="s-goal">-</b></div>
-        <div class="stat"><span class="label">남음</span><b id="s-left">-</b></div>
-      </div>
-      <div class="goalbar"><i id="goal-fill" style="width:0"></i></div>
-    </div>
-    <div class="card">
-      <h2>몸무게 추이 <small>kg</small></h2>
-      <div id="w-chart"></div>
-    </div>
-    <div class="card">
-      <h2>최근 14일 칼로리 <small>막대: 섭취 − 운동 · 선: 목표</small></h2>
-      <div id="k-chart"></div>
-    </div>
-
-    <div class="card">
-      <h2>이번 주 코칭</h2>
-      <p class="muted" style="margin:0;font-size:13.5px">최근 7일 기록을 보고 목표 달성에 맞게 잘하고 있는지, 무엇을 바꾸면 좋을지 알려줘요.</p>
-      <div class="actions"><button class="btn" id="rec-week">주간 피드백 받기</button></div>
-      <div id="rec-week-out"></div>
-    </div>
+    <div class="group"><div><p class="big" id="s-left"></p><p class="sub num" id="s-sub"></p><p class="sub" id="eta"></p></div><span class="bar"><i id="goal-fill" style="width:0"></i></span></div>
+    <div class="group"><h2>몸무게</h2><div id="w-chart"></div></div>
+    <div class="group"><h2>최근 14일 칼로리</h2><p class="sub">먹은 것에서 운동을 뺀 값이에요. 검정은 목표를 넘은 날이에요.</p><div id="k-chart"></div></div>
+    <div class="group"><h2>이번 주 피드백</h2><div id="rec-week-out"></div><button class="btn ghost" id="rec-week">주간 피드백 받기</button></div>
   </section>
 
-  <!-- SETTINGS -->
   <section class="view" id="view-settings" hidden>
-    <div class="card">
-      <h2>내 정보와 목표</h2>
-      <form class="form" id="profile-form">
-        <label>성별<select id="p-sex"><option value="f">여성</option><option value="m">남성</option></select></label>
-        <label>나이<input id="p-age" type="number" min="10" max="100"></label>
-        <label>키 (cm)<input id="p-height" type="number" step="0.1"></label>
-        <label>시작 몸무게 (kg)<input id="p-weight" type="number" step="0.1"></label>
-        <label>목표 몸무게 (kg)<input id="p-goal" type="number" step="0.1"></label>
-        <label>주당 감량 속도<select id="p-pace"><option value="0.25">천천히 · 주 0.25kg</option><option value="0.5">보통 · 주 0.5kg</option><option value="0.75">빠르게 · 주 0.75kg</option></select></label>
-        <label class="full">평소 활동량<select id="p-act"><option value="1.2">거의 앉아서 생활</option><option value="1.375">가벼운 활동 (주 1~3회 운동)</option><option value="1.55">보통 (주 3~5회 운동)</option><option value="1.725">많음 (거의 매일 운동)</option></select></label>
-        <label class="full">다이어트 시작일<input id="p-start" type="date"></label>
-        <label class="full">음식 취향·제한 (추천에 반영)<input id="p-notes" placeholder="예: 유당불내증, 회사 구내식당 이용, 저녁은 늦게 먹는 편"></label>
-        <div class="full actions"><button class="btn" type="submit">저장</button></div>
-      </form>
-    </div>
-    <div class="card" id="server-card">
-      <h2>서버 연결 <small id="srv-state"></small></h2>
-      <label class="muted" style="display:grid;gap:4px;font-size:13px">서버 주소<input id="srv-url" placeholder="https://health-coach.이름.workers.dev" inputmode="url" autocomplete="off"></label>
-      <label class="muted" style="display:grid;gap:4px;font-size:13px">앱 비밀번호<input id="srv-pass" type="password" autocomplete="current-password"></label>
-      <div class="status" id="srv-st"></div>
-      <div class="actions"><button class="btn ghost" id="srv-off">연결 끊기</button><button class="btn" id="srv-save">연결</button></div>
-    </div>
-
-    <div class="card" id="push-card">
-      <h2>알림 <small id="push-state"></small></h2>
-      <div class="status" id="push-note"></div>
-      <div class="actions"><button class="btn ghost" id="push-test" hidden>테스트 알림</button><button class="btn" id="push-on">알림 켜기</button></div>
-      <div class="label">알림 시간표 · 한국 시간, 10분 단위로 보내요</div>
-      <div class="entries" id="push-list"></div>
-      <div class="status" id="push-st"></div>
-      <div class="actions"><button class="btn ghost" id="push-add">+ 추가</button><button class="btn" id="push-save">시간표 저장</button></div>
-    </div>
-
-    <div class="card" id="supp-card">
-      <h2>내 영양제·약 <small>식단 탭 체크리스트에 나와요</small></h2>
-      <div class="inline"><input id="sp-name" placeholder="예: 오메가3"><button class="btn" id="sp-add">추가</button></div>
-      <div class="entries" id="sp-list"></div>
-    </div>
-
-    <div class="card" id="import-card">
-      <h2>기록 가져오기 <small>예전 앱에서 내보낸 코드를 붙여넣어요</small></h2>
-      <textarea id="im-text" placeholder="예전 앱 '내 정보 → 기록 내보내기'에서 복사한 코드" style="min-height:90px;font-size:12px"></textarea>
-      <div class="status" id="im-st"></div>
-      <div class="actions"><button class="btn" id="im-run">가져오기</button></div>
-    </div>
-
-    <div class="card" id="export-card">
-      <h2>기록 백업 <small>전체 기록을 코드로 복사해 둘 수 있어요</small></h2>
-      <div class="actions"><button class="btn ghost" id="ex-make">내보내기 코드 만들기</button><button class="btn" id="ex-copy" hidden>복사</button></div>
-      <textarea id="ex-out" readonly hidden style="min-height:120px;font-size:12px"></textarea>
-      <div class="status" id="ex-st"></div>
-    </div>
-
-    <div class="card" id="products-card">
-      <h2>내 제품 <small>성분표를 등록하면 식사 분석에 그대로 써요</small></h2>
-      <input id="pr-name" placeholder="제품명 (예: 테이크핏 프로)">
-      <div class="photo-row" id="pr-photo-wrap">
-        <label class="photo-btn">성분표 사진 찍기<input class="sr pr-img" id="pr-camera" type="file" accept="image/*" capture="environment"></label>
-        <label class="photo-btn">앨범에서 고르기<input class="sr pr-img" id="pr-photo" type="file" accept="image/*"></label>
-      </div>
-      <div class="status" id="pr-photo-note" hidden></div>
-      <div class="grid5">
-        <label>기준량<input id="pr-serving" placeholder="1병 350ml"></label>
-        <label>kcal<input id="pr-kcal" type="number" inputmode="decimal"></label>
-        <label>탄(g)<input id="pr-carb" type="number" inputmode="decimal"></label>
-        <label>단(g)<input id="pr-protein" type="number" inputmode="decimal"></label>
-        <label>지(g)<input id="pr-fat" type="number" inputmode="decimal"></label>
-      </div>
-      <div class="status" id="pr-status"></div>
-      <div class="actions"><button class="btn" id="pr-save">제품 등록</button></div>
-      <div class="entries" id="pr-list"></div>
-    </div>
-
-    <div class="card">
-      <h2>계산된 목표</h2>
-      <div id="calc"></div>
+    <div>
+      <button class="go" data-open="profile-card">내 정보와 목표<small id="go-profile"></small></button>
+      <button class="go" data-open="calc-card">계산된 목표<small id="go-calc"></small></button>
+      <button class="go" data-open="supp-card">영양제·약<small id="go-supp"></small></button>
+      <button class="go" data-open="products-card">내 제품<small id="go-prod"></small></button>
+      <button class="go" data-open="push-card">알림<small id="push-state"></small></button>
+      <button class="go" data-open="server-card">서버 연결<small id="srv-state"></small></button>
+      <button class="go" data-open="export-card">기록 백업<small></small></button>
+      <button class="go" data-open="import-card">기록 가져오기<small></small></button>
     </div>
   </section>
 </div>
-<div class="toast" id="toast" hidden></div>
+
+<!-- 시트: 제목은 data-title, 윗부분(손잡이·닫기)은 스크립트가 붙인다 -->
+<div class="sheet-bg" id="add-card" data-title="기록 추가" hidden><div class="body">
+  <div class="toggle kinds" id="add-kind"><button data-kind="meal" aria-pressed="true">식사</button><button data-kind="ex" aria-pressed="false">운동</button></div>
+  <div class="group" id="add-meal">
+    <div class="chips" id="meal-chips"></div>
+    <textarea id="meal-text" rows="3" placeholder="예: 제육볶음 정식 한 그릇이랑 콜라 한 캔" aria-label="먹은 음식"></textarea>
+    <div class="timerow"><label for="meal-time">먹은 시간 (비우면 지금)</label><button class="now" type="button" data-now="meal-time">지금</button><input id="meal-time" type="time"></div>
+    <div class="actions"><button class="btn ghost" data-reg="">제품 등록</button><button class="btn analyze" id="meal-analyze">피드백 받기</button></div>
+    <div id="meal-preview" hidden></div>
+  </div>
+  <div class="group" id="add-ex" hidden>
+    <textarea id="ex-text" rows="3" placeholder="예: 스쿼트 40kg 10회 3세트, 러닝머신 6.5km/h 20분" aria-label="한 운동"></textarea>
+    <p class="sub">무게·횟수·세트까지 적으면 다음 루틴에 반영돼요.</p>
+    <div class="timerow"><label for="ex-time">시작 시간 (비우면 지금)</label><button class="now" type="button" data-now="ex-time">지금</button><input id="ex-time" type="time"></div>
+    <div class="actions"><button class="btn analyze" id="ex-analyze">피드백 받기</button></div>
+    <div id="ex-preview" hidden></div>
+  </div>
+</div></div>
+<div class="sheet-bg" id="profile-card" data-title="내 정보와 목표" hidden><div class="body">
+  <form class="form" id="profile-form">
+    <label>성별<select id="p-sex"><option value="f">여성</option><option value="m">남성</option></select></label>
+    <label>나이<input id="p-age" type="number" min="10" max="100"></label>
+    <label>키 (cm)<input id="p-height" type="number" step="0.1"></label>
+    <label>시작 몸무게 (kg)<input id="p-weight" type="number" step="0.1"></label>
+    <label>목표 몸무게 (kg)<input id="p-goal" type="number" step="0.1"></label>
+    <label>감량 속도<select id="p-pace"><option value="0.25">주 0.25kg</option><option value="0.5">주 0.5kg</option><option value="0.75">주 0.75kg</option></select></label>
+    <label class="full">평소 활동량<select id="p-act"><option value="1.2">거의 앉아서 생활</option><option value="1.375">가벼운 활동 (주 1~3회 운동)</option><option value="1.55">보통 (주 3~5회 운동)</option><option value="1.725">많음 (거의 매일 운동)</option></select></label>
+    <label class="full">다이어트 시작일<input id="p-start" type="date"></label>
+    <label class="full">음식 취향·제한 (추천에 반영돼요)<input id="p-notes" placeholder="예: 유당불내증, 저녁은 늦게 먹는 편"></label>
+    <div class="full actions"><button class="btn" type="submit">저장하기</button></div>
+  </form>
+</div></div>
+<div class="sheet-bg" id="calc-card" data-title="계산된 목표" hidden><div class="body" id="calc"></div></div>
+<div class="sheet-bg" id="server-card" data-title="서버 연결" hidden><div class="body">
+  <label class="field">서버 주소<input id="srv-url" placeholder="https://health-coach.이름.workers.dev" inputmode="url" autocomplete="off"></label>
+  <label class="field">앱 비밀번호<input id="srv-pass" type="password" autocomplete="current-password"></label>
+  <div class="status" id="srv-st"></div>
+  <div class="actions"><button class="btn ghost" id="srv-off">연결 끊기</button><button class="btn" id="srv-save">연결하기</button></div>
+</div></div>
+<div class="sheet-bg" id="push-card" data-title="알림" hidden><div class="body">
+  <div class="status" id="push-note"></div>
+  <div class="actions"><button class="btn ghost" id="push-test" hidden>테스트 알림</button><button class="btn" id="push-on">알림 켜기</button></div>
+  <div><h2>시간표</h2><p class="sub">한국 시간으로 10분 단위로 보내요.</p><div class="entries" id="push-list"></div></div>
+  <div class="status" id="push-st"></div>
+  <div class="actions"><button class="btn ghost" id="push-add">시간 추가</button><button class="btn" id="push-save">시간표 저장</button></div>
+</div></div>
+<div class="sheet-bg" id="supp-card" data-title="영양제·약" hidden><div class="body">
+  <div class="inline"><input id="sp-name" placeholder="예: 오메가3" aria-label="영양제나 약 이름"><button class="btn" id="sp-add">추가</button></div>
+  <div class="entries" id="sp-list"></div>
+</div></div>
+<div class="sheet-bg" id="products-card" data-title="내 제품" hidden><div class="body">
+  <p class="sub">성분표를 등록하면 식사 분석에 그대로 써요.</p>
+  <input id="pr-name" placeholder="제품명 (예: 테이크핏 프로)" aria-label="제품명">
+  <div class="photo-row" id="pr-photo-wrap">
+    <label class="photo-btn">성분표 사진 찍기<input class="sr pr-img" id="pr-camera" type="file" accept="image/*" capture="environment"></label>
+    <label class="photo-btn">앨범에서 고르기<input class="sr pr-img" id="pr-photo" type="file" accept="image/*"></label>
+  </div>
+  <div class="status" id="pr-photo-note" hidden></div>
+  <div class="grid5">
+    <label>기준량<input id="pr-serving" placeholder="1병 350ml"></label>
+    <label>칼로리 (kcal)<input id="pr-kcal" type="number" inputmode="decimal"></label>
+    <label>탄수화물 (g)<input id="pr-carb" type="number" inputmode="decimal"></label>
+    <label>단백질 (g)<input id="pr-protein" type="number" inputmode="decimal"></label>
+    <label>지방 (g)<input id="pr-fat" type="number" inputmode="decimal"></label>
+  </div>
+  <div class="status" id="pr-status"></div>
+  <button class="btn" id="pr-save">제품 등록하기</button>
+  <div class="entries" id="pr-list"></div>
+</div></div>
+<div class="sheet-bg" id="import-card" data-title="기록 가져오기" hidden><div class="body">
+  <p class="sub">예전 앱이나 기록 백업에서 복사한 코드를 붙여넣어요.</p>
+  <textarea id="im-text" placeholder="복사한 코드" aria-label="기록 코드"></textarea>
+  <div class="status" id="im-st"></div>
+  <button class="btn" id="im-run">가져오기</button>
+</div></div>
+<div class="sheet-bg" id="export-card" data-title="기록 백업" hidden><div class="body">
+  <p class="sub">전체 기록을 코드로 복사해 둘 수 있어요.</p>
+  <textarea id="ex-out" readonly hidden aria-label="백업 코드"></textarea>
+  <div class="status" id="ex-st"></div>
+  <div class="actions"><button class="btn ghost" id="ex-make">백업 코드 만들기</button><button class="btn" id="ex-copy" hidden>복사하기</button></div>
+</div></div>
+<div class="toast" id="toast" role="status" hidden></div>
 
 <script>
 (() => {
@@ -505,7 +465,7 @@ async function initStore() {
   lsLoad(); renderAll();
   if (!serverCfg()) { showBanner(); noProfileCheck(); return; }
   await loadRemote(true);
-  loadFocus();
+  loadFocus(); scoreOldMeals();
 }
 document.addEventListener("visibilitychange", async () => { if (document.visibilityState === "visible") { await loadRemote(); loadFocus(); } });
 function noProfileCheck() { if (!state.profile) switchView("settings"); }
@@ -537,85 +497,134 @@ function totals(k = todayKey()) {
   return t;
 }
 
+/* ---------- quality score: 음식 블록 색 ---------- */
+const hasScore = (m) => typeof m.score === "number";
+const grade = (m) => !hasScore(m) ? ["var(--none)", "점수 없음"] : m.score >= 70 ? ["var(--good)", "좋음"] : m.score >= 40 ? ["var(--mid)", "보통"] : ["var(--poor)", "아쉬움"];
+const cleanScore = (v) => { const n = Number(v); return v === null || v === "" || !Number.isFinite(n) ? undefined : Math.max(0, Math.min(100, Math.round(n))); };
+const SCORE_RULE = `퀄리티 점수(score, 0~100)는 다이어트 식사로서 음식의 질이야. 칼로리 양이 아니라 구성을 봐.
+- 70~100 좋음: 단백질·채소·통곡물 위주에 가공이 적고 담백한 조리.
+- 40~69 보통: 나쁘진 않지만 단백질이나 채소가 부족하거나 정제 탄수화물·소스가 많은 편.
+- 0~39 아쉬움: 튀김, 단 음료·디저트, 술, 밀가루 위주, 기름지고 짠 음식.
+score_why에는 점수의 이유를 반말 20자 안팎으로 적어 (예: "단백질이 넉넉해").`;
+let dietMode = "day", freshMeal = null;
+function setDietMode(m) {
+  dietMode = m; document.querySelectorAll("[data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === m)));
+  $("#diet-day").hidden = m !== "day"; $("#diet-week").hidden = m !== "week";
+}
+function renderPile(meals, budget, eaten) {
+  const S = 285 / Math.max(budget, eaten, 1); const p = $("#pile"); p.style.height = 285 + 4 + "px";
+  p.innerHTML = (meals.length ? meals.map((m, i) => {
+    const h = Math.max(3, m.kcal * S), [c, name] = grade(m);
+    return `<button class="food ${m.id === freshMeal ? "new" : ""}" data-jump="${esc(m.id)}" aria-label="${esc(m.text)}, ${r0(m.kcal)}kcal, ${name}" style="height:${h.toFixed(1)}px;margin-left:${[0, 5, 2, 6, 1][i % 5]}px;background:${c};--l:${Math.max(1, Math.floor((h - 6) / 17))}">${h >= 19 ? `<span>${esc(m.text)}</span><span>${r0(m.kcal)}</span>` : ""}</button>`;
+  }).join("") : `<div class="empty">아직 쌓인 음식이 없어요.<br><b style="color:var(--ink)">＋</b>를 눌러 첫 끼를 쌓아 보세요.</div>`) + `<div class="goal" style="bottom:${(budget * S).toFixed(1)}px"></div>`;
+  freshMeal = null;
+}
+function renderWeek(goal) {
+  const ks = []; for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); ks.push(keyOf(d)); }
+  const sums = ks.map((k) => totals(k).kcal), S = 210 / Math.max(goal, ...sums);
+  const wd = (k) => { const [y, m, d] = k.split("-").map(Number); return "일월화수목금토"[new Date(y, m - 1, d).getDay()]; };
+  $("#week").style.minHeight = 214 + "px";
+  $("#week").innerHTML = ks.map((k) => `<div class="col">${byTime(state.days[k]?.meals).map((m) => `<i style="height:${Math.max(2, m.kcal * S).toFixed(1)}px;background:${grade(m)[0]}"></i>`).join("")}</div>`).join("") + `<div class="goal" style="bottom:${(goal * S).toFixed(1)}px"></div>`;
+  $("#week").setAttribute("aria-label", "일주일 섭취: " + ks.map((k, i) => `${wd(k)} ${r0(sums[i])}kcal`).join(", "));
+  $("#week-days").innerHTML = ks.map((k, i) => i === 6 ? "<b>오늘</b>" : `<span>${wd(k)}</span>`).join("");
+}
+/** 운동 기록에서 동작별 무게·시간을 뽑는다. 새 기록은 AI가 나눠 준 moves를, 예전 기록은 적은 글을 쓴다. */
+function movesOf(w) {
+  if (Array.isArray(w.moves) && w.moves.length) return w.moves;
+  return String(w.text || "").split(/[,\n/](?!h)/).map((s) => {
+    const kg = s.match(/(\d+(?:\.\d+)?)\s*(?:kg|킬로)/i), min = s.match(/(\d+)\s*분/), at = s.search(/\d/);
+    return { name: (at > 0 ? s.slice(0, at) : s).trim(), kg: kg ? +kg[1] : 0, min: min ? +min[1] : 0, detail: at > 0 ? s.slice(at).trim() : "" };
+  }).filter((m) => m.name && (m.kg || m.min));
+}
+function renderLift(workouts) {
+  const ms = byTime(workouts).flatMap(movesOf).filter((m) => m.kg > 0 || m.min > 0);
+  const maxKg = Math.max(1, ...ms.map((m) => m.kg)), maxMin = Math.max(30, ...ms.map((m) => m.kg ? 0 : m.min));
+  $("#lift").innerHTML = ms.map((m) => `<div><div class="slab ${m.kg ? "" : "timed"}" style="width:${(m.kg ? m.kg / maxKg : m.min / maxMin) * 100}%">${m.kg ? `${r1(m.kg)}kg` : `${r0(m.min)}분`}</div><p class="sub">${esc(m.name)}${m.detail ? ` · ${esc(m.detail)}` : ""}</p></div>`).join("");
+}
+
 /* ---------- render ---------- */
 function renderAll() { renderFocus(); renderSavedFeedback(); showWeekly(); renderToday(); renderProgress(); renderSettings(); renderProducts(); renderServer(); renderSuppList(); renderPush(); }
 function renderToday() {
   const now = new Date();
-  $("#today-label").textContent = `${now.getMonth() + 1}월 ${now.getDate()}일 ${"일월화수목금토"[now.getDay()]}요일`;
+  $("#today-label").textContent = `${now.getMonth() + 1}월 ${now.getDate()}일 ${"일월화수목금토"[now.getDay()]}요일 · ${dayCount()}일째`;
   const tg = targets(); const t = totals();
   const budget = tg.kcal + t.burned; const remain = budget - t.kcal;
-  $("#remain").textContent = r0(Math.abs(remain)).toLocaleString();
-  $("#remain-label").textContent = remain >= 0 ? "남은 kcal" : "초과 kcal";
-  $("#remain").style.color = remain >= 0 ? "" : "var(--warn)";
-  const frac = Math.min(1, budget ? t.kcal / budget : 0);
-  const on = Math.round(frac * 20); $("#kcal-blocks").innerHTML = Array.from({ length: 20 }, (_, i) => `<i class="${i < on ? (remain >= 0 ? "on" : "over") : ""}"></i>`).join("");
-  $("#b-target").textContent = tg.kcal.toLocaleString(); $("#b-eaten").textContent = r0(t.kcal).toLocaleString(); $("#b-burned").textContent = r0(t.burned).toLocaleString();
-  $("#macros").innerHTML = [["탄수화물", "carb", t.carb, tg.carb], ["단백질", "protein", t.protein, tg.protein], ["지방", "fat", t.fat, tg.fat]].map(([n, k, v, g]) =>
-    `<div class="macro"><div class="row"><span>${n}</span><span class="num">${r0(v)} / ${g}g</span></div><div class="bar"><i style="width:${Math.min(100, g ? v / g * 100 : 0)}%;background:var(--${k})"></i></div></div>`).join("");
+  $("#remain").textContent = `${r0(Math.abs(remain)).toLocaleString()} kcal ${remain >= 0 ? "남았어요" : "넘었어요"}`;
+  $("#remain-sub").textContent = `${r0(t.kcal).toLocaleString()} 먹음 · 목표 ${tg.kcal.toLocaleString()}${t.burned ? ` + 운동 ${r0(t.burned).toLocaleString()}` : ""}`;
+  $("#macros").innerHTML = [["탄수화물", t.carb, tg.carb], ["단백질", t.protein, tg.protein], ["지방", t.fat, tg.fat]].map(([n, v, g]) =>
+    `<div>${n}<small>${r0(v)} / ${g}g</small><span class="bar"><i style="width:${Math.min(100, g ? v / g * 100 : 0)}%"></i></span></div>`).join("");
 
   const d = state.days[todayKey()] || { meals: [], workouts: [] };
+  const meals = byTime(d.meals);
+  renderPile(meals, budget, t.kcal); renderWeek(tg.kcal);
+  $("#key").innerHTML = [["var(--good)", "좋음"], ["var(--mid)", "보통"], ["var(--poor)", "아쉬움"]].map(([c, n]) => `<span><i class="dot" style="background:${c}"></i>${n}</span>`).join("") + `<span><i class="dash"></i>목표</span>`;
+  $("#n-diet").textContent = $("#meal-count").textContent = meals.length || ""; $("#n-ex").textContent = $("#ex-count").textContent = d.workouts.length || "";
   const taken = d.supps || {};
-  if (!supps().length) { $("#supps").innerHTML = `<div class="empty" style="grid-column:1/-1">'내 정보'에서 챙겨 먹는 영양제나 약을 추가하면 여기서 체크할 수 있어요.</div>`; $("#supp-count").textContent = ""; }
-  $("#supps").innerHTML = supps().map(([id, name]) => `<label class="supp"><input type="checkbox" id="supp-${id}" data-supp="${id}" ${taken[id] ? "checked" : ""}><span>${name}</span></label>`).join("");
   const n = supps().filter(([id]) => taken[id]).length;
-  $("#supp-count").textContent = n === supps().length ? "오늘 모두 챙겼어요" : `${n} / ${supps().length}`;
+  $("#supps").innerHTML = supps().length ? supps().map(([id, name]) => `<label class="supp"><input type="checkbox" id="supp-${esc(id)}" data-supp="${esc(id)}" ${taken[id] ? "checked" : ""}><span>${esc(name)}</span></label>`).join("") : `<div class="empty">'내 정보 → 영양제·약'에서 추가하면 여기서 체크할 수 있어요.</div>`;
+  $("#supp-count").textContent = !supps().length ? "" : n === supps().length ? "오늘 모두 챙겼어요" : `${n} / ${supps().length}`;
   const ft = fastFacts(todayKey()); const fl = $("#fast-line");
   fl.hidden = !ft.overnight && !ft.current;
   fl.innerHTML = [ft.overnight ? `밤사이 공복 <b>${fmtH(ft.overnight)}</b>` : "", ft.current ? `지금 공복 <b>${fmtH(ft.current)}</b>째` : "", ft.fasted.length ? `공복 운동 <b>${ft.fasted.length}회</b>` : ""].filter(Boolean).map((x) => `<span>${x}</span>`).join("");
-  $("#meal-list").innerHTML = d.meals.length ? byTime(d.meals).map((m) => `<div class="entry"><div class="what"><span class="tm">${esc(timeOf(m))}</span><span class="tag">${esc(m.type)}</span>${esc(m.text)}</div><div class="kcal">${r0(m.kcal)} kcal</div><div class="meta"><span class="mc">탄 <span class="c">${r0(m.carb)}</span> · 단 <span class="p">${r0(m.protein)}</span> · 지 <span class="f">${r0(m.fat)}</span>g</span><button class="del" data-del-meal="${m.id}">삭제</button></div></div>`).join("") : `<div class="empty">아직 기록한 식사가 없어요. 위에 먹은 음식을 적고 피드백 받기를 눌러보세요.</div>`;
-  $("#ex-list").innerHTML = d.workouts.length ? byTime(d.workouts).map((w) => `<div class="entry"><div class="what"><span class="tm">${esc(timeOf(w))}</span>${esc(w.text)}${ft.fasted.includes(w) ? ` <span class="badge mine">공복</span>` : ""}</div><div class="kcal">−${r0(w.kcal)} kcal</div><div class="meta"><span>${esc(w.summary || "")}${w.minutes ? ` · ${r0(w.minutes)}분` : ""}</span><button class="del" data-del-ex="${w.id}">삭제</button></div></div>`).join("") : `<div class="empty">오늘 운동 기록이 없어요.</div>`;
-  const w = d.weight; $("#w-input").placeholder = w ? `${w} kg (저장됨)` : `kg`;
-  $("#weight-hint").textContent = w ? `오늘 ${w}kg 기록됨` : "아침 공복에 재면 가장 정확해요";
-  $("#next-meal-hint").textContent = `남은 ${r0(Math.max(0, remain))} kcal`;
-  if (!state.profile) $("#weight-hint").textContent = "먼저 '내 정보'에서 목표를 설정해 주세요";
+  $("#meal-list").innerHTML = meals.length ? meals.map((m) => { const [c, g] = grade(m); return `<div class="entry" id="meal-${esc(m.id)}"><div class="what">${esc(m.text)}</div><div class="kcal">${r0(m.kcal)} kcal</div><div class="meta"><div><p class="num">${esc(m.type)} ${esc(timeOf(m))} · 탄 ${r0(m.carb)} 단 ${r0(m.protein)} 지 ${r0(m.fat)}</p>${hasScore(m) ? `<p><i class="dot" style="background:${c}"></i>${g} ${m.score}점${m.scoreWhy ? ` · ${esc(m.scoreWhy)}` : ""}</p>` : ""}</div><button class="del" data-del-meal="${esc(m.id)}">지우기</button></div></div>`; }).join("") : `<div class="empty">아직 기록한 식사가 없어요.</div>`;
+  $("#burned").textContent = t.burned ? `${r0(t.burned).toLocaleString()} kcal 썼어요` : "아직 안 움직였어요";
+  const ws = byTime(d.workouts);
+  $("#burned-sub").innerHTML = ws.length ? [timeOf(ws[0]) ? `오늘 ${esc(timeOf(ws[0]))} 시작` : "", ft.fasted.length ? "공복 운동" : ""].filter(Boolean).join(" · ") : `<b style="color:var(--ink)">＋</b>를 눌러 운동을 적어 보세요.`;
+  renderLift(d.workouts);
+  $("#ex-list").innerHTML = ws.length ? ws.map((w) => `<div class="entry"><div class="what">${esc(w.text)}</div><div class="kcal">${r0(w.kcal)} kcal</div><div class="meta"><p>${[timeOf(w), w.summary, w.minutes ? `${r0(w.minutes)}분` : "", ft.fasted.includes(w) ? "공복" : ""].filter(Boolean).map(esc).join(" · ")}</p><button class="del" data-del-ex="${esc(w.id)}">지우기</button></div></div>`).join("") : `<div class="empty">오늘 운동 기록이 없어요.</div>`;
+  const w = d.weight; $("#w-input").placeholder = w ? `${w} kg` : `${r1(latestWeight() || 0) || ""} kg`;
+  $("#weight-hint").textContent = !state.profile ? "내 정보에서 목표부터 정해 주세요" : w ? `오늘 ${w}kg` : "아침 공복에 재면 정확해요";
+  $("#next-meal-hint").textContent = `남은 ${r0(Math.max(0, remain)).toLocaleString()} kcal`;
 }
 
 function renderProgress() {
   const p = state.profile || DEFAULT_PROFILE; const now = latestWeight() || p.weight;
-  $("#s-start").textContent = r1(p.weight); $("#s-now").textContent = r1(now); $("#s-goal").textContent = r1(p.goal);
-  const left = Math.max(0, now - p.goal); $("#s-left").textContent = r1(left);
+  const left = Math.max(0, now - p.goal), done = left <= 0.05;
+  $("#s-left").textContent = done ? "목표에 닿았어요" : `${r1(left)} kg 남았어요`;
+  $("#s-sub").textContent = `${r1(p.weight)}에서 시작 · 지금 ${r1(now)} · 목표 ${r1(p.goal)}`;
   const total = p.weight - p.goal; $("#goal-fill").style.width = (total > 0 ? Math.max(0, Math.min(100, (p.weight - now) / total * 100)) : 100) + "%";
-  if (left <= 0.05) $("#eta").textContent = "목표 달성!";
-  else { const weeks = left / p.pace; const eta = new Date(Date.now() + weeks * 7 * 864e5); $("#eta").textContent = `지금 속도면 약 ${Math.ceil(weeks)}주 · ${eta.getFullYear()}년 ${eta.getMonth() + 1}월쯤`; }
+  const weeks = left / p.pace, eta = new Date(Date.now() + weeks * 7 * 864e5);
+  $("#eta").textContent = done ? "" : `주 ${p.pace}kg씩이면 약 ${Math.ceil(weeks)}주 · ${eta.getFullYear()}년 ${eta.getMonth() + 1}월쯤`;
 
-  // weight chart
+  // 몸무게
   const pts = Object.keys(state.days).filter((k) => state.days[k].weight).sort().map((k) => ({ k, w: state.days[k].weight }));
-  const W = 560, H = 200, L = 40, R = 12, T = 12, B = 26;
+  const W = 335, H = 170, L = 34, R = 6, T = 16, B = 26;
   if (pts.length < 2) $("#w-chart").innerHTML = `<div class="empty">몸무게를 이틀 이상 기록하면 그래프가 그려져요.</div>`;
   else {
-    const ws = pts.map((x) => x.w).concat(p.goal); let lo = Math.floor(Math.min(...ws) - 0.5), hi = Math.ceil(Math.max(...ws) + 0.5);
+    const ws = pts.map((x) => x.w).concat(p.goal); const lo = Math.floor(Math.min(...ws) - 0.5), hi = Math.ceil(Math.max(...ws) + 0.5);
     const t0 = new Date(pts[0].k).getTime(), t1 = new Date(pts[pts.length - 1].k).getTime();
     const X = (k) => L + (new Date(k).getTime() - t0) / (t1 - t0 || 1) * (W - L - R), Y = (w) => T + (hi - w) / (hi - lo) * (H - T - B);
     const step = Math.max(1, Math.ceil((hi - lo) / 4)); let grid = "";
-    for (let v = lo; v <= hi; v += step) grid += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`;
+    for (let v = lo; v <= hi; v += step) grid += `<line x1="${L}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`;
     const line = pts.map((x, i) => `${i ? "L" : "M"}${X(x.k).toFixed(1)},${Y(x.w).toFixed(1)}`).join("");
-    const area = line + `L${X(pts[pts.length - 1].k)},${H - B}L${X(pts[0].k)},${H - B}Z`;
-    const last = pts[pts.length - 1]; const fmt = (k) => k.slice(5).replace("-", "/");
-    $("#w-chart").innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}">${grid}
-      <line x1="${L}" x2="${W - R}" y1="${Y(p.goal)}" y2="${Y(p.goal)}" stroke="var(--accent)" stroke-dasharray="5 4"/><text x="${W - R}" y="${Y(p.goal) - 5}" text-anchor="end" style="fill:var(--accent)">목표 ${p.goal}</text>
-      <path d="${area}" fill="var(--pop)" fill-opacity=".12"/><path d="${line}" fill="none" stroke="var(--pop)" stroke-width="2.5" stroke-linejoin="miter"/>
-      <circle cx="${X(last.k)}" cy="${Y(last.w)}" r="4.5" fill="var(--pop)"/>
-      <text x="${L}" y="${H - 6}">${fmt(pts[0].k)}</text><text x="${W - R}" y="${H - 6}" text-anchor="end">${fmt(last.k)}</text></svg>`;
+    const last = pts[pts.length - 1]; const fmt = (k) => `${+k.slice(5, 7)}월 ${+k.slice(8)}일`;
+    $("#w-chart").innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="몸무게가 ${pts[0].w}kg에서 ${last.w}kg이 됐어요">${grid}
+      <line x1="${L}" x2="${W}" y1="${Y(p.goal)}" y2="${Y(p.goal)}" stroke="var(--read)" stroke-dasharray="3 3"/><text x="${W}" y="${Y(p.goal) - 5}" text-anchor="end">목표 ${p.goal}</text>
+      <path d="${line}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${X(last.k)}" cy="${Y(last.w)}" r="4" fill="var(--ink)"/>
+      <text x="${L}" y="${H - 6}">${fmt(pts[0].k)}</text><text x="${W}" y="${H - 6}" text-anchor="end">${fmt(last.k)}</text></svg>`;
   }
-  // kcal chart (14 days)
+  // 최근 14일 칼로리
   const tg = targets(); const days = []; for (let i = 13; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push(keyOf(d)); }
   const vals = days.map((k) => { const t = totals(k); return { k, net: t.kcal - t.burned, has: !!(state.days[k]?.meals?.length) }; });
   if (!vals.some((v) => v.has)) { $("#k-chart").innerHTML = `<div class="empty">식사를 기록하면 날짜별 칼로리가 여기에 쌓여요.</div>`; return; }
-  const maxV = Math.max(tg.kcal * 1.3, ...vals.map((v) => v.net)); const bw = (W - L - R) / 14;
+  const maxV = Math.max(tg.kcal * 1.2, ...vals.map((v) => v.net)); const bw = (W - L) / 14;
   const Yk = (v) => T + (1 - v / maxV) * (H - T - B);
-  let bars = ""; vals.forEach((v, i) => { if (!v.has) return; const x = L + i * bw + bw * 0.18, y = Yk(Math.max(0, v.net)); bars += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(bw * 0.64).toFixed(1)}" height="${(H - B - y).toFixed(1)}" rx="3" fill="${v.net > tg.kcal + 100 ? "var(--warn)" : "var(--accent)"}" fill-opacity=".85"/>`; });
-  $("#k-chart").innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}">
-    <line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="var(--grid)"/><text x="${L - 6}" y="${H - B + 4}" text-anchor="end">0</text>
-    ${bars}<line x1="${L}" x2="${W - R}" y1="${Yk(tg.kcal)}" y2="${Yk(tg.kcal)}" stroke="var(--fg)" stroke-opacity=".55" stroke-dasharray="5 4"/><text x="${L - 6}" y="${Yk(tg.kcal) + 4}" text-anchor="end">${tg.kcal}</text>
-    <text x="${L + bw / 2}" y="${H - 6}" text-anchor="middle">${days[0].slice(5).replace("-", "/")}</text><text x="${W - R - bw / 2}" y="${H - 6}" text-anchor="middle">오늘</text></svg>`;
+  const bars = vals.map((v, i) => { if (!v.has) return ""; const y = Yk(Math.max(0, v.net)); return `<rect x="${(L + i * bw + 2).toFixed(1)}" y="${y.toFixed(1)}" width="${(bw - 4).toFixed(1)}" height="${(H - B - y).toFixed(1)}" rx="1" fill="${v.net > tg.kcal + 100 ? "var(--ink)" : "#d0d0d4"}"/>`; }).join("");
+  $("#k-chart").innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="최근 14일 가운데 목표를 넘은 날 ${vals.filter((v) => v.has && v.net > tg.kcal + 100).length}일">
+    ${bars}<line x1="${L}" x2="${W}" y1="${H - B}" y2="${H - B}" stroke="var(--ink)"/><line x1="${L}" x2="${W}" y1="${Yk(tg.kcal)}" y2="${Yk(tg.kcal)}" stroke="var(--read)" stroke-dasharray="3 3"/><text x="${L - 5}" y="${Yk(tg.kcal) + 4}" text-anchor="end">${tg.kcal}</text>
+    <text x="${L}" y="${H - 6}">${+days[0].slice(5, 7)}월 ${+days[0].slice(8)}일</text><text x="${W}" y="${H - 6}" text-anchor="end">오늘</text></svg>`;
 }
 
 function renderSettings() {
   const p = state.profile || DEFAULT_PROFILE; const f = (id, v) => { const el = $(id); if (document.activeElement !== el) el.value = v; };
-  f("#p-sex", p.sex); f("#p-age", p.age); f("#p-height", p.height); f("#p-weight", p.weight); f("#p-goal", p.goal); f("#p-pace", String(p.pace)); f("#p-act", String(p.act)); f("#p-notes", p.notes || ""); f("#p-start", startDate());
+  // 시트를 열어 고치는 중이면 입력한 값을 덮어쓰지 않는다.
+  if ($("#profile-card").hidden) { f("#p-sex", p.sex); f("#p-age", p.age); f("#p-height", p.height); f("#p-weight", p.weight); f("#p-goal", p.goal); f("#p-pace", String(p.pace)); f("#p-act", String(p.act)); f("#p-notes", p.notes || ""); f("#p-start", startDate()); }
   const tg = targets();
-  $("#calc").innerHTML = `<div class="stats"><div class="stat"><span class="label">기초대사량</span><b>${tg.bmr}</b></div><div class="stat"><span class="label">유지 칼로리</span><b>${tg.tdee}</b></div><div class="stat"><span class="label">하루 목표</span><b>${tg.kcal}</b></div><div class="stat"><span class="label">하루 적자</span><b>${tg.deficit}</b></div></div>
-    <p class="muted" style="margin:0;font-size:13px">탄 ${tg.carb}g · 단 ${tg.protein}g · 지 ${tg.fat}g. 운동으로 태운 칼로리만큼 그날 더 먹을 수 있어요.${tg.floored ? " 안전을 위해 하루 목표는 최소 섭취량 아래로 내려가지 않게 맞췄어요." : ""}${state.profile ? "" : " <b>아직 저장 전이라 예시 값으로 계산 중이에요.</b>"}</p>`;
+  $("#go-profile").textContent = state.profile ? `${r1(p.goal)}kg까지` : "정해 주세요"; $("#go-calc").textContent = `하루 ${tg.kcal.toLocaleString()} kcal`;
+  $("#go-supp").textContent = supps().length ? `${supps().length}개` : ""; $("#go-prod").textContent = state.products.length ? `${state.products.length}개` : "";
+  $("#calc").innerHTML = `<div class="stats">${[["하루 목표", tg.kcal], ["하루 적자", tg.deficit], ["유지 칼로리", tg.tdee], ["기초대사량", tg.bmr]].map(([n, v]) => `<div class="stat"><span class="sub">${n}</span><b>${v.toLocaleString()} kcal</b></div>`).join("")}</div>
+    <p>탄수화물 ${tg.carb}g · 단백질 ${tg.protein}g · 지방 ${tg.fat}g</p>
+    <p class="sub">운동으로 태운 칼로리만큼 그날 더 먹을 수 있어요.${tg.floored ? " 안전을 위해 하루 목표는 최소 섭취량 아래로 내려가지 않게 맞췄어요." : ""}${state.profile ? "" : " 아직 저장 전이라 예시 값으로 계산했어요."}</p>`;
 }
 
 /* ---------- AI ---------- */
@@ -671,7 +680,7 @@ function profileLine() {
 /* server connection */
 function renderServer() {
   const c = serverCfg(); const st = $("#srv-state");
-  st.textContent = c ? "연결됨" : "연결 안 됨"; st.style.color = c ? "var(--pop)" : "var(--warn)";
+  st.textContent = c ? "연결됨" : "연결 안 됨"; 
   if (c && document.activeElement !== $("#srv-url")) $("#srv-url").value = c.url;
   $("#srv-off").hidden = !c;
 }
@@ -686,7 +695,7 @@ $("#srv-save").onclick = async () => {
   try { await api("/api/data"); }
   catch (e) { try { prev ? localStorage.setItem(SRV, prev) : localStorage.removeItem(SRV); } catch {} st.className = "status err"; st.textContent = e?.code === "unauthorized" ? "비밀번호가 맞지 않아요." : (e?.message || "연결하지 못했어요."); renderServer(); return; }
   $("#srv-pass").value = ""; st.textContent = "연결했어요. 기록을 불러오는 중…";
-  showBanner(); $("#pr-photo-wrap").hidden = false; $("#pr-photo-note").hidden = true; await loadRemote(true); renderServer(); st.textContent = "연결했어요.";
+  showBanner(); $("#pr-photo-wrap").hidden = false; $("#pr-photo-note").hidden = true; await loadRemote(true); renderServer(); st.textContent = "연결했어요."; scoreOldMeals();
   pushLoaded = false; renderPush(); loadFocus();
 };
 $("#srv-off").onclick = () => { try { localStorage.removeItem(SRV); } catch {} renderServer(); showBanner(); $("#srv-st").textContent = "연결을 끊었어요. 이 기기에 있는 기록은 그대로 남아 있어요."; };
@@ -714,7 +723,7 @@ async function renderPush() {
   on.hidden = false;
   const sub = await currentSub().catch(() => null);
   const denied = Notification.permission === "denied";
-  st.textContent = sub ? "켜짐" : "꺼짐"; st.style.color = sub ? "var(--pop)" : "var(--muted)";
+  st.textContent = sub ? "켜짐" : "꺼짐"; 
   on.textContent = sub ? "알림 끄기" : "알림 켜기"; on.className = sub ? "btn ghost" : "btn"; test.hidden = !sub;
   note.textContent = denied ? "알림이 차단돼 있어요. 아이폰 설정 → 알림 → 건강관리부에서 허용해 주세요." : sub ? "이 기기로 알림이 와요." : "알림 켜기를 누르고 허용을 눌러주세요.";
 }
@@ -750,9 +759,9 @@ async function loadPushSchedule() {
   renderPushList();
 }
 function renderPushList() {
-  $("#push-list").innerHTML = pushItems.length ? pushItems.map((i, n) => `<div class="entry push-row" data-push-row="${n}"><input type="time" value="${esc(i.time)}" aria-label="시간"><input type="text" value="${esc(i.text)}" maxlength="100" aria-label="알림 내용"><label class="tog"><input type="checkbox" ${i.on !== false ? "checked" : ""}>켬</label><button class="del" data-push-del="${n}" style="border:0;background:none;color:var(--muted);font:inherit;font-size:11px;cursor:pointer">삭제</button></div>`).join("") : `<div class="empty">아직 알림이 없어요. + 추가를 눌러 시간과 내용을 적어요.</div>`;
+  $("#push-list").innerHTML = pushItems.length ? pushItems.map((i, n) => `<div class="entry push-row" data-push-row="${n}"><input type="time" value="${esc(i.time)}" aria-label="시간"><label class="tog"><input type="checkbox" ${i.on !== false ? "checked" : ""}>켬</label><button class="del" data-push-del="${n}">지우기</button><input type="text" value="${esc(i.text)}" maxlength="100" aria-label="알림 내용"></div>`).join("") : `<div class="empty">아직 알림이 없어요. 시간 추가를 눌러 시간과 내용을 적어요.</div>`;
 }
-function readPushRows() { return [...document.querySelectorAll("[data-push-row]")].map((r) => { const [t, x, c] = r.querySelectorAll("input"); return { time: t.value, text: x.value.trim(), on: c.checked }; }); }
+function readPushRows() { return [...document.querySelectorAll("[data-push-row]")].map((r) => { const [t, c, x] = r.querySelectorAll("input"); return { time: t.value, text: x.value.trim(), on: c.checked }; }); }
 $("#push-add").onclick = () => { pushItems = [...readPushRows(), { time: "12:00", text: "", on: true }]; renderPushList(); const rows = document.querySelectorAll("[data-push-row] input[type=text]"); rows[rows.length - 1]?.focus(); };
 document.addEventListener("click", (e) => { const n = e.target.dataset?.pushDel; if (n === undefined) return; const rows = readPushRows(); rows.splice(+n, 1); pushItems = rows; renderPushList(); });
 $("#push-save").onclick = async () => {
@@ -766,11 +775,11 @@ $("#push-save").onclick = async () => {
 /* supplements list */
 function renderSuppList() {
   const list = state.profile?.suppList || [];
-  $("#sp-list").innerHTML = list.length ? list.map((x) => `<div class="entry"><div class="what">${esc(x.name)}</div><div></div><div class="meta"><span></span><button class="del" data-del-supp="${esc(x.id)}">삭제</button></div></div>`).join("") : `<div class="empty">아직 없어요. 매일 챙기는 영양제나 약을 추가해 보세요.</div>`;
+  $("#sp-list").innerHTML = list.length ? list.map((x) => `<div class="entry"><div class="what">${esc(x.name)}</div><button class="del" data-del-supp="${esc(x.id)}">지우기</button></div>`).join("") : `<div class="empty">아직 없어요. 매일 챙기는 영양제나 약을 추가해 보세요.</div>`;
 }
 $("#sp-add").onclick = () => {
   const name = $("#sp-name").value.trim(); if (!name) return;
-  if (!state.profile) { toast("먼저 위의 '내 정보와 목표'를 저장해 주세요"); return; }
+  if (!state.profile) { toast("먼저 '내 정보와 목표'를 저장해 주세요"); return; }
   state.profile = { ...state.profile, suppList: [...(state.profile.suppList || []), { id: "s" + uid(), name }] };
   $("#sp-name").value = ""; saveProfile(); renderAll();
 };
@@ -817,7 +826,7 @@ function productLines() { return state.products.length ? state.products.map((p) 
 function srcBadge(i) { const m = { "등록": ["mine", "내 제품"], "검색": ["label", "검색"], "제품표": ["label", "제품 정보"], "추정": ["guess", "추정"] }[i.source]; return m ? `<span class="badge ${m[0]}">${m[1]}</span>` : ""; }
 function saveProducts() { return saveDoc("products", { items: state.products }); }
 function renderProducts() {
-  $("#pr-list").innerHTML = state.products.length ? state.products.map((p) => `<div class="entry"><div class="what">${esc(p.name)} <span class="muted" style="font-size:12px">${esc(p.serving || "")}</span></div><div class="kcal">${r0(p.kcal)} kcal</div><div class="meta"><span class="mc">탄 <span class="c">${r1(p.carb)}</span> · 단 <span class="p">${r1(p.protein)}</span> · 지 <span class="f">${r1(p.fat)}</span>g</span><button class="del" data-del-prod="${esc(p.id)}">삭제</button></div></div>`).join("") : `<div class="empty">아직 등록한 제품이 없어요. 자주 먹는 제품의 성분표를 찍어서 등록해 두세요.</div>`;
+  $("#pr-list").innerHTML = state.products.length ? state.products.map((p) => `<div class="entry"><div class="what">${esc(p.name)} <span class="sub" style="font-weight:400">${esc(p.serving || "")}</span></div><div class="kcal">${r0(p.kcal)} kcal</div><div class="meta"><span class="num">탄 ${r1(p.carb)} 단 ${r1(p.protein)} 지 ${r1(p.fat)}</span><button class="del" data-del-prod="${esc(p.id)}">지우기</button></div></div>`).join("") : `<div class="empty">아직 등록한 제품이 없어요. 자주 먹는 제품의 성분표를 찍어서 등록해 두세요.</div>`;
 }
 const prSet = (o) => { ["name", "serving", "kcal", "carb", "protein", "fat"].forEach((k) => { if (o[k] !== undefined && o[k] !== null && o[k] !== "") $("#pr-" + k).value = o[k]; }); };
 (async () => { const sample = await getSample(); const lim = sample ? await sample.limits().catch(() => null) : null; const wrap = $("#pr-photo-wrap"); if (!lim?.images) { wrap.hidden = true; const n = $("#pr-photo-note"); n.hidden = false; n.textContent = "서버를 연결하면 성분표 사진을 읽을 수 있어요. 지금은 숫자를 직접 적어주세요."; return; } document.querySelectorAll(".pr-img").forEach((el) => { el.accept = lim.images.mediaTypes.join(","); }); })();
@@ -841,14 +850,14 @@ $("#pr-save").onclick = () => {
   if (!name || !(n("kcal") >= 0)) { toast("제품명과 kcal는 꼭 적어주세요"); return; }
   const item = { id: uid(), name, serving: $("#pr-serving").value.trim(), kcal: n("kcal") || 0, carb: n("carb") || 0, protein: n("protein") || 0, fat: n("fat") || 0 };
   state.products = state.products.filter((p) => p.name !== name).concat(item);
-  saveProducts(); renderProducts();
+  saveProducts(); renderProducts(); renderSettings();
   ["name", "serving", "kcal", "carb", "protein", "fat"].forEach((k) => { $("#pr-" + k).value = ""; }); $("#pr-status").textContent = "";
   toast(`${name} 등록했어요`);
 };
 document.addEventListener("click", (e) => {
   const t = e.target.closest("button"); if (!t) return;
-  if (t.dataset.delProd) { state.products = state.products.filter((p) => p.id !== t.dataset.delProd); saveProducts(); renderProducts(); }
-  else if (t.dataset.reg !== undefined) { switchView("settings"); $("#pr-name").value = t.dataset.reg; $("#products-card").scrollIntoView({ behavior: "smooth", block: "start" }); $("#pr-status").className = "status"; $("#pr-status").textContent = "포장지의 영양성분표를 찍어서 올리거나, 숫자를 직접 적어주세요."; if (!t.dataset.reg) $("#pr-name").focus({ preventScroll: true }); }
+  if (t.dataset.delProd) { state.products = state.products.filter((p) => p.id !== t.dataset.delProd); saveProducts(); renderProducts(); renderSettings(); }
+  else if (t.dataset.reg !== undefined) { openSheet("products-card"); $("#pr-name").value = t.dataset.reg; $("#pr-status").className = "status"; $("#pr-status").textContent = "포장지의 영양성분표를 찍어서 올리거나, 숫자를 직접 적어주세요."; }
 });
 
 /* meal */
@@ -869,22 +878,53 @@ $("#meal-analyze").onclick = async () => {
 - 일반 음식은 source "일반", product false.
 등록된 제품:
 ${productLines()}
-JSON만 답해: {"items":[{"name":"제육볶음","amount":"1인분 200g","kcal":520,"carb":20,"protein":32,"fat":34,"source":"일반","product":false}],"comment":"이 식사에 대한 짧은 한 문장 피드백(한국어)"}
+${SCORE_RULE}
+JSON만 답해: {"items":[{"name":"제육볶음","amount":"1인분 200g","kcal":520,"carb":20,"protein":32,"fat":34,"source":"일반","product":false}],"score":52,"score_why":"단백질은 있는데 기름져","comment":"이 식사에 대한 짧은 한 문장 피드백(한국어)"}
 ${profileLine()}
 식사(${state.mealType}): ${text}`, $("#meal-analyze"), out, { search: true });
   if (!res) return;
   const items = (Array.isArray(res.items) ? res.items : []).map((i) => ({ name: String(i.name || "음식"), amount: String(i.amount || ""), kcal: +i.kcal || 0, carb: +i.carb || 0, protein: +i.protein || 0, fat: +i.fat || 0, source: String(i.source || ""), product: !!i.product }));
   if (!items.length) { out.innerHTML = `<div class="status err">음식을 찾지 못했어요. 조금 더 구체적으로 적어주세요.</div>`; return; }
   const sum = items.reduce((a, i) => ({ kcal: a.kcal + i.kcal, carb: a.carb + i.carb, protein: a.protein + i.protein, fat: a.fat + i.fat }), { kcal: 0, carb: 0, protein: 0, fat: 0 });
-  pendingMeal = { id: uid(), type: state.mealType, text, items, ...sum, comment: String(res.comment || ""), at: Date.now() };
+  pendingMeal = { id: uid(), type: state.mealType, text, items, ...sum, comment: String(res.comment || ""), score: cleanScore(res.score), scoreWhy: String(res.score_why || "").slice(0, 60), at: Date.now() };
+  const [gc, gn] = grade(pendingMeal);
   out.innerHTML = `<div class="preview"><div class="tablewrap"><table><thead><tr><th>음식</th><th>kcal</th><th>탄</th><th>단</th><th>지</th></tr></thead><tbody>
-    ${items.map((i) => `<tr><td>${esc(i.name)}${srcBadge(i)}<div class="muted" style="font-size:11.5px">${esc(i.amount)}${i.product && i.source !== "등록" ? `<button class="linkbtn" data-reg="${esc(i.name)}">성분표 등록</button>` : ""}</div></td><td class="n">${r0(i.kcal)}</td><td class="n">${r0(i.carb)}</td><td class="n">${r0(i.protein)}</td><td class="n">${r0(i.fat)}</td></tr>`).join("")}
+    ${items.map((i) => `<tr><td>${esc(i.name)}${srcBadge(i)}<div class="muted" style="font-size:12px">${esc(i.amount)}${i.product && i.source !== "등록" ? `<button class="linkbtn" data-reg="${esc(i.name)}">성분표 등록</button>` : ""}</div></td><td class="n">${r0(i.kcal)}</td><td class="n">${r0(i.carb)}</td><td class="n">${r0(i.protein)}</td><td class="n">${r0(i.fat)}</td></tr>`).join("")}
     <tr><td><b>합계</b></td><td class="n"><b>${r0(sum.kcal)}</b></td><td class="n">${r0(sum.carb)}</td><td class="n">${r0(sum.protein)}</td><td class="n">${r0(sum.fat)}</td></tr></tbody></table></div>
-    ${pendingMeal.comment ? `<div style="font-size:13.5px">${esc(pendingMeal.comment)}</div>` : ""}
-    <div class="actions"><button class="btn ghost" id="meal-cancel">취소</button><button class="btn" id="meal-save">${esc(state.mealType)}으로 기록</button></div></div>`;
-  $("#meal-cancel").onclick = () => { pendingMeal = null; out.hidden = true; };
-  $("#meal-save").onclick = () => { const k = todayKey(); pendingMeal.time = $("#meal-time").value || nowHM(); day(k).meals.push(pendingMeal); $("#meal-time").value = ""; pendingMeal = null; out.hidden = true; $("#meal-text").value = ""; saveDay(k); renderAll(); toast("식사를 기록했어요"); };
+    ${hasScore(pendingMeal) ? `<p><i class="dot" style="background:${gc}"></i><b>${gn} ${pendingMeal.score}점</b>${pendingMeal.scoreWhy ? ` · ${esc(pendingMeal.scoreWhy)}` : ""}</p>` : ""}${pendingMeal.comment ? `<p>${esc(pendingMeal.comment)}</p>` : ""}
+    <div class="actions"><button class="btn ghost" id="meal-cancel">취소</button><button class="btn" id="meal-save">${esc(state.mealType)}으로 쌓기</button></div></div>`;
+  $("#meal-cancel").onclick = () => { pendingMeal = null; out.hidden = true; out.innerHTML = ""; };
+  $("#meal-save").onclick = () => { const k = todayKey(); pendingMeal.time = $("#meal-time").value || nowHM(); day(k).meals.push(pendingMeal); $("#meal-time").value = ""; freshMeal = pendingMeal.id; pendingMeal = null; out.hidden = true; out.innerHTML = ""; $("#meal-text").value = ""; saveDay(k); closeSheet(); setDietMode("day"); switchView("diet"); renderAll(); scrollTo(0, 0); toast("오늘 식단에 쌓았어요"); };
 };
+
+/* 점수가 생기기 전에 기록한 식사에 점수를 한 번 매긴다. 실패하면 하루에 한 번만 다시 해 본다. */
+let scoring = false;
+async function scoreOldMeals() {
+  if (scoring || !serverCfg()) return;
+  const todo = Object.keys(state.days).sort().reverse().flatMap((k) => (state.days[k].meals || []).filter((m) => m.id && !hasScore(m)).map((m) => ({ k, m })));
+  if (!todo.length) return;
+  try { if (localStorage.getItem(LS + "-scored") === todayKey()) return; localStorage.setItem(LS + "-scored", todayKey()); } catch { return; }
+  scoring = true;
+  try {
+    for (let i = 0; i < todo.length; i += 40) {
+      const part = todo.slice(i, i + 40);
+      const res = await aiApi.json(`아래는 이미 기록된 식사 목록이야. 식사마다 퀄리티 점수를 매겨.
+${SCORE_RULE}
+식사:
+${part.map(({ m }, n) => `${n}. ${String(m.text).slice(0, 200)} (${r0(m.kcal)}kcal, 탄${r0(m.carb)}/단${r0(m.protein)}/지${r0(m.fat)}g)`).join("\n")}
+모든 번호를 빠짐없이 답해. JSON만 답해: {"scores":[{"n":0,"score":52,"score_why":"단백질은 있는데 기름져"}]}`);
+      const changed = new Set();
+      (Array.isArray(res.scores) ? res.scores : []).forEach((x) => {
+        const t = part[x?.n], score = cleanScore(x?.score); if (!t || score === undefined) return;
+        // 그사이 새로 불러왔을 수 있으니 지금 기록에서 다시 찾는다.
+        const m = state.days[t.k]?.meals?.find((y) => y.id === t.m.id); if (!m || hasScore(m)) return;
+        m.score = score; m.scoreWhy = String(x.score_why || "").slice(0, 60); changed.add(t.k);
+      });
+      for (const k of changed) await saveDay(k);
+      if (changed.size) renderToday();
+    }
+  } catch {} finally { scoring = false; }
+}
 
 /* exercise */
 let pendingEx = null;
@@ -892,14 +932,15 @@ $("#ex-analyze").onclick = async () => {
   const text = $("#ex-text").value.trim(); if (!text) { $("#ex-text").focus(); return; }
   const out = $("#ex-preview");
   const res = await ask(`너는 운동 생리학 코치야. 아래 운동 기록으로 소모 칼로리를 MET 기준으로 보수적으로 추정해. 체중은 ${latestWeight()}kg.
-시간이 없으면 일반적인 시간을 가정해. JSON만 답해: {"kcal":250,"minutes":40,"summary":"빠르게 걷기 40분 (MET 4.3)","comment":"짧은 한 문장 피드백(한국어)"}
+시간이 없으면 일반적인 시간을 가정해. moves에는 기록에 나온 동작을 하나씩 나눠 적어: kg는 기록에 적힌 무게(없으면 0), min은 기록에 적힌 분(없으면 0), detail은 횟수·세트·속도만 짧게. 적혀 있지 않은 무게나 시간은 지어내지 마.
+JSON만 답해: {"kcal":250,"minutes":40,"summary":"빠르게 걷기 40분 (MET 4.3)","moves":[{"name":"스쿼트","kg":40,"min":0,"detail":"10회 × 3세트"}],"comment":"짧은 한 문장 피드백(한국어)"}
 운동: ${text}`, $("#ex-analyze"), out);
   if (!res) return;
-  pendingEx = { id: uid(), text, kcal: +res.kcal || 0, minutes: +res.minutes || 0, summary: String(res.summary || ""), at: Date.now() };
-  out.innerHTML = `<div class="preview"><div><b class="num">−${r0(pendingEx.kcal)} kcal</b> <span class="muted">${esc(pendingEx.summary)}</span></div>${res.comment ? `<div style="font-size:13.5px">${esc(res.comment)}</div>` : ""}
-    <div class="actions"><button class="btn ghost" id="ex-cancel">취소</button><button class="btn" id="ex-save">기록</button></div></div>`;
-  $("#ex-cancel").onclick = () => { pendingEx = null; out.hidden = true; };
-  $("#ex-save").onclick = () => { const k = todayKey(); pendingEx.time = $("#ex-time").value || nowHM(); day(k).workouts.push(pendingEx); $("#ex-time").value = ""; pendingEx = null; out.hidden = true; $("#ex-text").value = ""; saveDay(k); renderAll(); toast("운동을 기록했어요"); };
+  pendingEx = { id: uid(), text, kcal: +res.kcal || 0, minutes: +res.minutes || 0, summary: String(res.summary || ""), moves: (Array.isArray(res.moves) ? res.moves : []).slice(0, 20).map((m) => ({ name: String(m?.name || "").slice(0, 40), kg: +m?.kg || 0, min: +m?.min || 0, detail: String(m?.detail || "").slice(0, 60) })).filter((m) => m.name), at: Date.now() };
+  out.innerHTML = `<div class="preview"><p><b class="num">${r0(pendingEx.kcal)} kcal</b> <span class="muted">${esc(pendingEx.summary)}</span></p>${res.comment ? `<p>${esc(res.comment)}</p>` : ""}
+    <div class="actions"><button class="btn ghost" id="ex-cancel">취소</button><button class="btn" id="ex-save">운동 남기기</button></div></div>`;
+  $("#ex-cancel").onclick = () => { pendingEx = null; out.hidden = true; out.innerHTML = ""; };
+  $("#ex-save").onclick = () => { const k = todayKey(); pendingEx.time = $("#ex-time").value || nowHM(); day(k).workouts.push(pendingEx); $("#ex-time").value = ""; pendingEx = null; out.hidden = true; out.innerHTML = ""; $("#ex-text").value = ""; saveDay(k); closeSheet(); switchView("exercise"); renderAll(); scrollTo(0, 0); toast("오늘 운동에 남겼어요"); };
 };
 
 document.addEventListener("click", (e) => { const t = e.target.closest("[data-now]"); if (t) $("#" + t.dataset.now).value = nowHM(); });
@@ -916,19 +957,18 @@ document.addEventListener("click", (e) => {
 });
 $("#w-save").onclick = () => {
   const v = parseFloat($("#w-input").value); if (!(v > 20 && v < 300)) { toast("몸무게를 kg 단위로 입력해 주세요"); return; }
-  const k = todayKey(); day(k).weight = r1(v); $("#w-input").value = ""; saveDay(k); renderAll(); toast(`${r1(v)}kg 저장했어요`);
+  const k = todayKey(); day(k).weight = r1(v); $("#w-input").value = ""; saveDay(k); renderAll(); toast(`${r1(v)}kg으로 남겼어요`);
 };
 
 
 /* today's orders: built once a day from yesterday's log */
-let focusBusy = false, todayGraded = false;
+let focusBusy = false;
 function renderFocus() {
   const k = todayKey(), f = state.days[k]?.focus, b = $("#focus-bubble"), yk = prevKey(k);
   const ym = yesterdayMood();
-  $("#focus-face").innerHTML = emojiSvg(ym); $("#brand-face").innerHTML = emojiSvg(ym);
-  if (!todayGraded) { $("#today-face").innerHTML = emojiSvg(ym); $("#today-face-name").textContent = `어제: ${MOOD_LABEL[ym]}`; }
+  $("#focus-face").innerHTML = emojiSvg(ym); $("#focus-mood").textContent = MOOD_LABEL[ym];
   $("#focus-again").hidden = !serverCfg() || focusBusy;
-  $("#focus-sub").textContent = f ? `어제(${+yk.slice(5, 7)}/${+yk.slice(8)}) 기록 기준 ` : "";
+  $("#focus-sub").textContent = f ? `${+yk.slice(5, 7)}월 ${+yk.slice(8)}일 기록 기준` : "";
   if (focusBusy) { b.innerHTML = `<p>어제 기록 보는 중이야 <span class="cursor"></span></p>`; return; }
   if (f?.items?.length) {
     b.innerHTML = `${f.line ? `<p class="verdict">${esc(f.line)}</p>` : ""}<ol class="orders">${f.items.map((i) => `<li><b>${esc(i.text)}</b>${i.why ? `<span>${esc(i.why)}</span>` : ""}</li>`).join("")}</ol>`;
@@ -1034,7 +1074,7 @@ function emojiSvg(name) {
   for (const [x, y, c] of e.f) r += `<rect x="${x * 2}" y="${y * 2}" width="2" height="2" fill="${EMOJI_COL[c]}"/>`;
   return `<svg class="px" viewBox="0 0 32 32" role="img" aria-label="${name}">${r}</svg>`;
 }
-const MOOD_LABEL = { star: "완벽했어", happy: "잘했어", smile: "괜찮았어", neutral: "그저 그래", sad: "아쉬워", angry: "과식", sick: "야식 폭주", sleepy: "기록 없음" };
+const MOOD_LABEL = { star: "어제는 완벽했어", happy: "어제는 잘했어", smile: "어제는 괜찮았어", neutral: "어제는 그저 그랬어", sad: "어제는 아쉬웠어", angry: "어제는 과식했어", sick: "어제는 야식에 무너졌어", sleepy: "어제는 기록이 없어" };
 /** 어제 기록을 점수로 바꿔 얼굴 하나를 고른다. */
 function yesterdayMood() {
   const yk = prevKey(todayKey()), d = state.days[yk];
@@ -1092,7 +1132,7 @@ ${recentLog(3)}
 JSON만 답해 (모든 문장 반말): {"options":[{"title":"닭가슴살 현미 덮밥","menu":"현미밥 150g, 닭가슴살 120g, 브로콜리 한 줌","kcal":480,"carb":55,"protein":38,"fat":10,"why":"왜 이걸 먹어야 하는지 반말 한 문장"}],"coach":"오늘 식사 흐름을 짚고, 이번 끼니를 어떻게 먹으면 되는지 구체적인 행동 지시 3~5문장 (반말, 막나갔으면 따끔하게)"}`, $("#rec-meal"), out);
   if (!res) return;
   const opts = Array.isArray(res.options) ? res.options : [];
-  out.innerHTML = `<div style="display:grid;gap:8px">${coachBox(res.coach)}${opts.map((o) => `<div class="opt"><h3><span>${esc(o.title)}</span><span class="num">${r0(o.kcal)} kcal</span></h3><p>${esc(o.menu)}</p><p class="mc" style="font-size:12px">탄 <span class="c">${r0(o.carb)}</span> · 단 <span class="p">${r0(o.protein)}</span> · 지 <span class="f">${r0(o.fat)}</span>g</p><p class="muted">${esc(o.why)}</p></div>`).join("")}</div>`;
+  out.innerHTML = `<div class="result">${coachBox(res.coach)}${opts.map((o) => `<div class="opt"><h3><span>${esc(o.title)}</span><span class="num">${r0(o.kcal)} kcal</span></h3><p>${esc(o.menu)}</p><p class="sub num">탄 ${r0(o.carb)} 단 ${r0(o.protein)} 지 ${r0(o.fat)}</p><p class="muted">${esc(o.why)}</p></div>`).join("")}</div>`;
 };
 $("#rec-ex").onclick = async () => {
   const out = $("#rec-ex-out");
@@ -1111,7 +1151,7 @@ ${statusLine()}
 ${workoutHistory(42)}
 JSON만 답해 (모든 문장 반말): {"title":"하체+유산소 30분","kcal":220,"steps":[{"name":"바벨 스쿼트","detail":"42.5kg × 10회 × 3세트, 휴식 90초. 지난번 다 채웠으니까 2.5kg 올려. 무릎이 안쪽으로 모이지 않게 버텨.","prev":"40kg × 10회 × 3세트 (11/18)"}],"coach":"지난 기록 대비 오늘 뭘 올렸는지, 최근 운동 흐름 평가, 끝까지 하게 만드는 단호한 한마디 3~5문장 (반말)"}`, $("#rec-ex"), out);
   if (!res) return;
-  out.innerHTML = `<div style="display:grid;gap:8px">${coachBox(res.coach)}<div class="opt"><h3><span>${esc(res.title || "오늘의 루틴")}</span><span class="num">약 ${r0(res.kcal)} kcal</span></h3>${steps(res.steps)}<div class="actions" style="margin-top:6px"><button class="btn ghost" id="rec-ex-copy">루틴 복사</button></div></div></div>`;
+  out.innerHTML = `<div class="result">${coachBox(res.coach)}<div class="opt"><h3><span>${esc(res.title || "오늘의 루틴")}</span><span class="num">약 ${r0(res.kcal)} kcal</span></h3>${steps(res.steps)}<div class="actions" style="margin-top:6px"><button class="btn ghost" id="rec-ex-copy">루틴 복사</button></div></div></div>`;
   const routineText = [`${res.title || "오늘의 루틴"} (약 ${r0(res.kcal)} kcal)`, ...(Array.isArray(res.steps) ? res.steps : []).map((x, i) => `${i + 1}. ${x.name || ""} - ${x.detail || ""}`)].join("\n");
   $("#rec-ex-copy").onclick = () => copyText(routineText);
 };
@@ -1120,7 +1160,8 @@ function showWeekly() {
   const w = state.weekly, out = $("#rec-week-out");
   if (!w?.res || weeklyShown === w.at) return;
   weeklyShown = w.at; const res = w.res; const d = new Date(w.at);
-  out.innerHTML = `<p class="label" style="margin:0 0 6px">${d.getMonth() + 1}월 ${d.getDate()}일에 받은 피드백 · 다시 받기 전까지 남아 있어요</p>` + `<div style="display:grid;gap:8px">${coachBox(res.coach)}<div class="opt"><h3>${esc(res.verdict || "")}</h3><p class="label" style="margin-top:6px">잘한 점</p><ul style="margin:0;padding-left:20px">${list(res.good)}</ul><p class="label" style="margin-top:6px">고칠 점</p><ul style="margin:0;padding-left:20px">${list(res.fix)}</ul></div>${res.focus ? `<div class="tip"><b>다음 주 무조건 지킬 것:</b> ${esc(res.focus)}</div>` : ""}</div>`;
+  $("#rec-week").textContent = "주간 피드백 다시 받기";
+  out.innerHTML = `<p class="sub" style="margin-bottom:12px">${d.getMonth() + 1}월 ${d.getDate()}일에 받았어요</p>` + `<div class="result">${coachBox(res.coach)}<div class="opt"><h3>${esc(res.verdict || "")}</h3><p class="sub" style="margin-top:6px">잘한 점</p><ul>${list(res.good)}</ul><p class="sub" style="margin-top:6px">고칠 점</p><ul>${list(res.fix)}</ul></div>${res.focus ? `<div class="tip"><b>다음 주 무조건 지킬 것:</b> ${esc(res.focus)}</div>` : ""}</div>`;
 }
 $("#rec-week").onclick = async () => {
   const out = $("#rec-week-out"); const p = state.profile || DEFAULT_PROFILE;
@@ -1138,30 +1179,29 @@ let feedbackShown = null;
 function showTodayFeedback(res, animate = false) {
   const bubble = $("#today-bubble"), out = $("#rec-today-out");
   feedbackShown = todayKey();
-  const g = { good: ["잘했어", "var(--pop)", "good"], ok: ["아쉬워", "var(--carb)", "neutral"], bad: ["정신 차려", "var(--warn)", "bad"] }[res.grade] || ["오늘", "var(--muted)", "neutral"];
+  const g = { good: ["잘했어", "good"], ok: ["아쉬워", "neutral"], bad: ["정신 차려", "bad"] }[res.grade] || ["오늘", "neutral"];
   const tm = res.tomorrow || {};
-  setTodayFace(g[2]); todayGraded = true; $("#today-face-name").textContent = "오늘의 나";
-  const bubbleHtml = `<p class="verdict">${esc(res.verdict || "오늘 평가")}<span class="grade" style="background:${g[1]}">${g[0]}</span></p>${paras(res.coach)}`;
+  $("#today-row").hidden = false; setTodayFace(g[1]); $("#rec-today").textContent = "오늘 피드백 다시 받기";
+  const bubbleHtml = `<p class="verdict">${esc(res.verdict || "오늘 평가")}<span class="grade">${g[0]}</span></p>${paras(res.coach)}`;
   if (animate) typeBubble(bubble, bubbleHtml); else { clearInterval(bubble._typer); bubble.innerHTML = bubbleHtml; }
-  out.innerHTML = `<div style="display:grid;gap:8px">
+  out.innerHTML = `<div class="result">
     ${res.supps ? `<div class="tip"><b>영양제:</b> ${esc(res.supps)}</div>` : ""}
-    <div class="opt"><h3>내일 식단 포인트</h3><ul style="margin:0;padding-left:20px">${list(tm.food)}</ul></div>
-    <div class="opt"><h3>내일 운동 포인트</h3><ul style="margin:0;padding-left:20px">${list(tm.exercise)}</ul></div>
+    <div class="opt"><h3>내일 식단 포인트</h3><ul>${list(tm.food)}</ul></div>
+    <div class="opt"><h3>내일 운동 포인트</h3><ul>${list(tm.exercise)}</ul></div>
     ${tm.rule ? `<div class="tip"><b>내일 무조건 지킬 것:</b> ${esc(tm.rule)}</div>` : ""}</div>`;
 }
-const TODAY_BUBBLE_DEFAULT = $("#today-bubble").innerHTML;
 // 저장된 오늘 피드백을 다시 보여주고, 날짜가 바뀌었으면 지운다.
 function renderSavedFeedback() {
   const k = todayKey(), f = state.days[k]?.feedback;
   if (f && feedbackShown !== k) { showTodayFeedback(f, false); return; }
   if (!f && feedbackShown && feedbackShown !== k) {
-    feedbackShown = null; todayGraded = false; $("#today-bubble").innerHTML = TODAY_BUBBLE_DEFAULT; $("#rec-today-out").innerHTML = ""; renderFocus();
+    feedbackShown = null; $("#today-row").hidden = true; $("#today-bubble").innerHTML = ""; $("#rec-today-out").innerHTML = ""; $("#rec-today").textContent = "오늘 피드백 받기";
   }
 }
 $("#rec-today").onclick = async () => {
   const out = $("#rec-today-out"); const k = todayKey(); const d = state.days[k] || { meals: [], workouts: [] };
   const missed = missedSupps(k);
-  const bubble = $("#today-bubble"); setTodayFace("stern"); clearInterval(bubble._typer);
+  const bubble = $("#today-bubble"); $("#today-row").hidden = false; setTodayFace("stern"); clearInterval(bubble._typer);
   bubble.innerHTML = `<p>흠… 오늘 기록 보는 중이야 <span class="cursor"></span></p>`;
   const res = await ask(`${COACH}
 
@@ -1187,7 +1227,43 @@ $("#profile-form").addEventListener("submit", (e) => {
   const num = (id) => parseFloat($(id).value);
   const np = { sex: $("#p-sex").value, age: num("#p-age"), height: num("#p-height"), weight: num("#p-weight"), goal: num("#p-goal"), pace: num("#p-pace"), act: num("#p-act"), notes: $("#p-notes").value.trim(), startDate: $("#p-start").value || startDate(), suppList: state.profile?.suppList || [] };
   if ([np.age, np.height, np.weight, np.goal].some((v) => !(v > 0))) { toast("나이, 키, 몸무게, 목표를 모두 입력해 주세요"); return; }
-  state.profile = np; saveProfile(); renderAll(); toast("저장했어요");
+  state.profile = np; saveProfile(); closeSheet(); renderAll(); toast("목표를 저장했어요");
+});
+
+/* 아래에서 올라오는 시트 */
+document.querySelectorAll(".sheet-bg").forEach((bg) => {
+  const sheet = document.createElement("div"); sheet.className = "sheet"; sheet.tabIndex = -1; sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-modal", "true"); sheet.setAttribute("aria-label", bg.dataset.title);
+  sheet.innerHTML = `<div class="sheet-top"><div class="grip"></div><div><h2>${bg.dataset.title}</h2><button class="close" data-close aria-label="닫기"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div></div>`;
+  sheet.append(bg.firstElementChild); bg.append(sheet);
+  bg.addEventListener("click", (e) => { if (e.target === bg || e.target.closest("[data-close]")) closeSheet(); });
+});
+let sheetFrom = null;
+function openSheet(id) {
+  if (!document.querySelector(".sheet-bg:not([hidden])")) sheetFrom = document.activeElement;
+  document.querySelectorAll(".sheet-bg").forEach((x) => { x.hidden = x.id !== id; });
+  document.documentElement.classList.add("locked"); document.querySelector(".wrap").inert = true;
+  const s = $("#" + id + " .sheet"); s.scrollTop = 0; s.focus({ preventScroll: true });
+}
+function closeSheet() {
+  document.querySelectorAll(".sheet-bg").forEach((x) => { x.hidden = true; });
+  document.documentElement.classList.remove("locked"); document.querySelector(".wrap").inert = false;
+  sheetFrom?.focus?.({ preventScroll: true }); sheetFrom = null; renderSettings();
+}
+document.addEventListener("keydown", (e) => {
+  const s = document.querySelector(".sheet-bg:not([hidden]) .sheet"); if (!s) return;
+  if (e.key === "Escape") closeSheet();
+});
+function setAddKind(k) {
+  document.querySelectorAll("[data-kind]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.kind === k)));
+  $("#add-meal").hidden = k !== "meal"; $("#add-ex").hidden = k !== "ex";
+}
+$("#add").onclick = () => { setAddKind($("#view-exercise").hidden ? "meal" : "ex"); openSheet("add-card"); };
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("button"); if (!t) return;
+  if (t.dataset.open) openSheet(t.dataset.open);
+  else if (t.dataset.kind) setAddKind(t.dataset.kind);
+  else if (t.dataset.mode) setDietMode(t.dataset.mode);
+  else if (t.dataset.jump) document.getElementById("meal-" + t.dataset.jump)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
 });
 
 /* nav + toast */
@@ -1197,6 +1273,7 @@ function switchView(v) {
   document.querySelectorAll("nav button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.view === v)));
   views.forEach((x) => { $("#view-" + x).hidden = x !== v; });
   if (v === "progress") renderProgress();
+  scrollTo(0, 0);
   try { localStorage.setItem(LS + "-tab", v); } catch {}
 }
 let tt; function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => { t.hidden = true; }, 2200); }
