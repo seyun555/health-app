@@ -464,12 +464,12 @@ function noProfileCheck() { if (!state.profile) switchView("settings"); }
 function showBanner() { const b = $("#storage-banner"); b.textContent = "아직 서버에 연결하지 않아서 기록이 이 기기에만 저장되고 AI 기능을 쓸 수 없어요. '내 정보 → 서버 연결'에서 연결해 주세요."; b.hidden = !!serverCfg() ? true : false; }
 
 /* ---------- calculations ---------- */
-function latestWeight() {
-  const ks = Object.keys(state.days).filter((k) => state.days[k].weight).sort();
+function latestWeight(until = todayKey()) {
+  const ks = Object.keys(state.days).filter((k) => k <= until && state.days[k].weight).sort();
   return ks.length ? state.days[ks[ks.length - 1]].weight : state.profile?.weight;
 }
-function targets() {
-  const p = state.profile || DEFAULT_PROFILE; const w = latestWeight() || p.weight;
+function targets(k = todayKey()) {
+  const p = state.profile || DEFAULT_PROFILE; const w = latestWeight(k) || p.weight;
   const bmr = 10 * w + 6.25 * p.height - 5 * p.age + (p.sex === "m" ? 5 : -161);
   const tdee = bmr * p.act;
   const losing = w > p.goal + 0.2;
@@ -538,7 +538,7 @@ function renderLift(workouts) {
 function renderAll() { renderFocus(); renderSavedFeedback(); showWeekly(); renderToday(); renderProgress(); renderSettings(); renderProducts(); renderServer(); renderSuppList(); renderPush(); }
 function renderToday() {
   const now = new Date();
-  $("#today-label").textContent = `${now.getMonth() + 1}월 ${now.getDate()}일 ${"일월화수목금토"[now.getDay()]}요일 · ${dayCount()}일째`;
+  $("#today-label").textContent = `${now.getMonth() + 1}월 ${now.getDate()}일 ${"일월화수목금토"[now.getDay()]}요일 · ${dayCount()}일째 · ${goalLabel()}`;
   const tg = targets(); const t = totals();
   const budget = tg.kcal + t.burned; const remain = budget - t.kcal;
   $("#remain").textContent = `${r0(Math.abs(remain)).toLocaleString()} kcal ${remain >= 0 ? "남았어요" : "넘었어요"}`;
@@ -1007,6 +1007,40 @@ function renderCoachChips() {
 }
 function startDate() { return state.profile?.startDate || Object.keys(state.days).sort()[0] || todayKey(); }
 function dayCount() { const [y, m, d] = startDate().split("-").map(Number); const t = new Date(); return Math.max(1, Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - new Date(y, m - 1, d)) / 864e5) + 1); }
+/* 주간 목표: 월~일 한 주에 클린한 날 5일 이상, 운동한 날 4일 이상 */
+const WEEK_GOAL = { clean: 5, workout: 4 };
+/** 클린한 날: 식사 기록이 있고, 그날 목표(+운동) 칼로리 이내이고, 빨간색(아쉬움)이 없다. */
+function isClean(k) {
+  const meals = state.days[k]?.meals || []; if (!meals.length) return false;
+  const t = totals(k); return r0(t.kcal) <= r0(targets(k).kcal + t.burned) && !meals.some((m) => hasScore(m) && m.score < 40);
+}
+/** 월요일 mon으로 시작하는 주가 달성됐거나 아직 달성할 수 있는지. 시작일 전과 남은 날은 놓친 날로 세지 않는다. */
+function weekAlive(mon) {
+  const today = todayKey(), start = startDate(); let noClean = 0, noWorkout = 0;
+  for (let i = 0, k = mon; i < 7; i++, k = nextKey(k)) {
+    if (k < start || k > today) continue;
+    const d = state.days[k] || {};
+    // 오늘은 아직 안 끝났으니, 이미 어긴 것만 센다.
+    if (!isClean(k) && (k < today || d.meals?.length)) noClean++;
+    if (!d.workouts?.length && k < today) noWorkout++;
+  }
+  return noClean <= 7 - WEEK_GOAL.clean && noWorkout <= 7 - WEEK_GOAL.workout;
+}
+function nextKey(k) { const [y, m, d] = k.split("-").map(Number); return keyOf(new Date(y, m - 1, d + 1)); }
+function shiftWeek(k, back) { const [y, m, d] = k.split("-").map(Number); return keyOf(new Date(y, m - 1, d - back)); }
+/** 목표를 며칠째 지키고 있는지. 이번 주에 이미 놓쳤으면 null, 아직 시작 전이면 0. */
+function goalStreak() {
+  const today = todayKey(), start = startDate();
+  let mon = shiftWeek(today, (new Date().getDay() + 6) % 7);
+  if (!weekAlive(mon)) return null;
+  while (mon > start && weekAlive(shiftWeek(mon, 7))) mon = shiftWeek(mon, 7);
+  // 클린하게 먹었거나 운동한 첫날부터 센다.
+  let k = mon < start ? start : mon;
+  while (k <= today && !isClean(k) && !state.days[k]?.workouts?.length) k = nextKey(k);
+  let n = 0; for (; k <= today; k = nextKey(k)) n++;
+  return n;
+}
+function goalLabel() { const n = goalStreak(); return n === null ? "목표는 다음 주에 다시 도전" : n ? `${n}일째 목표 달성중` : "이번 주 목표 도전중"; }
 function recentLog(n) {
   const lines = []; for (let i = n - 1; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); const k = keyOf(d); if (k < startDate()) continue; const x = state.days[k]; if (!x) continue; const t = totals(k);
     lines.push(`${k}: 섭취 ${r0(t.kcal)}kcal(탄${r0(t.carb)}/단${r0(t.protein)}/지${r0(t.fat)}) [${byTime(x.meals).map((m) => `${timeOf(m)} ${m.type}: ${m.text}`).join(" / ") || "식사 기록 없음"}], 운동 ${r0(t.burned)}kcal [${byTime(x.workouts).map((w) => `${timeOf(w)} ${w.text}`).join(" / ") || "없음"}]${(() => { const f = fastFacts(k); return (f.overnight ? `, 밤사이 공복 ${fmtH(f.overnight)}` : "") + (f.fasted.length ? `, 공복 운동 ${f.fasted.length}회` : ""); })()}${x.weight ? ", 몸무게 " + x.weight + "kg" : ""}`); }
